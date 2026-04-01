@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InstaLeads Pro</title>
+  <link rel="stylesheet" href="popup.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <div class="popup-header">
+      <div class="popup-brand">
+        <img src="../icons/icon48.png" alt="InstaLeads" class="popup-logo" />
+        <div>
+          <h1 class="popup-title">InstaLeads Pro</h1>
+          <span class="popup-version">v1.0.0 — Modo Desarrollador</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Connection Status -->
+    <div id="popup-status" class="popup-status">
+      <div class="popup-status-dot" id="popup-status-dot"></div>
+      <span id="popup-status-text">Verificando conexión...</span>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="popup-stats">
+      <div class="popup-stat">
+        <span class="popup-stat-value" id="popup-actions">—</span>
+        <span class="popup-stat-label">Acciones hoy</span>
+      </div>
+      <div class="popup-stat">
+        <span class="popup-stat-value" id="popup-dms">—</span>
+        <span class="popup-stat-label">DMs</span>
+      </div>
+      <div class="popup-stat">
+        <span class="popup-stat-value" id="popup-profiles">—</span>
+        <span class="popup-stat-label">Perfiles</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="popup-actions">
+      <button id="popup-btn-toggle" class="popup-btn popup-btn-primary">
+        Abrir/Cerrar Panel
+      </button>
+      <button id="popup-btn-instagram" class="popup-btn popup-btn-ghost">
+        Ir a Instagram
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="popup-footer">
+      <span>🔒 Sin conexión a backend</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

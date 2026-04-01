@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "InstaLeads Pro",
+  "version": "1.0.0",
+  "description": "Herramienta profesional de generación de leads en Instagram. Analiza perfiles, extrae datos públicos y optimiza tu prospección.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "alarms",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.instagram.com/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.instagram.com/*"],
+      "js": [
+        "shared/constants.js",
+        "shared/utils.js",
+        "shared/logger.js",
+        "shared/storage.js",
+        "shared/auth-stub.js",
+        "content/context-detector.js",
+        "content/scraper.js",
+        "content/anti-block.js",
+        "content/rpa-engine.js",
+        "content/messaging.js",
+        "content/content.js"
+      ],
+      "css": [
+        "styles/global.css",
+        "panel/panel.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "InstaLeads Pro"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["panel/panel.html", "icons/*"],
+      "matches": ["*://*.instagram.com/*"]
+    }
+  ]
+}
