@@ -120,7 +120,7 @@
     return container;
   }
 
-  const IL_API_URL = 'http://localhost:4000';
+  const IL_API_URL = 'http://217.216.85.110:4000';
 
   function _getPanelHTML() {
     return `
@@ -534,14 +534,27 @@
     // AUTH — Login / Session Management
     // ══════════════════════════════════════
 
+    // Helper: proxy fetch through background service worker (avoids mixed-content block)
+    function _apiFetch(url, options = {}) {
+      return new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: 'API_PROXY', url, options }, (response) => {
+          if (chrome.runtime.lastError) {
+            return reject(new Error(chrome.runtime.lastError.message));
+          }
+          if (!response || response.error) {
+            return reject(new Error(response?.error || 'Error de red'));
+          }
+          resolve(response);
+        });
+      });
+    }
+
     async function _checkAuth() {
       const data = await new Promise(r => chrome.storage.local.get(['il_token', 'il_plan', 'il_user'], r));
       if (data.il_token && data.il_plan) {
         _showMainPanel(data.il_plan, data.il_user);
-        // Verify license in background
         _verifyLicense(data.il_token);
       }
-      // else: login screen stays visible
     }
 
     async function _doLogin(email, password) {
@@ -552,18 +565,18 @@
       btn.textContent = 'Verificando...';
 
       try {
-        const res = await fetch(`${IL_API_URL}/api/auth/login`, {
+        const res = await _apiFetch(`${IL_API_URL}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         });
-        const data = await res.json();
 
         if (!res.ok) {
-          throw new Error(data.error || 'Error de autenticación');
+          throw new Error(res.body?.error || 'Error de autenticación');
         }
 
-        // Save auth data
+        const data = res.body;
+
         await new Promise(r => chrome.storage.local.set({
           il_token: data.token,
           il_plan: data.plan,
@@ -571,7 +584,6 @@
           il_subscription: data.subscription,
         }, r));
 
-        // Apply plan limits to settings
         const settings = await ILStorage.getSettings();
         settings.actionsPerDay = data.plan.maxActionsDay;
         settings.actionsPerHour = data.plan.maxActionsHour;
@@ -591,11 +603,10 @@
 
     async function _verifyLicense(token) {
       try {
-        const res = await fetch(`${IL_API_URL}/api/license/verify`, {
+        const res = await _apiFetch(`${IL_API_URL}/api/license/verify`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
-        const data = await res.json();
-        if (!data.valid) {
+        if (res.ok && !res.body?.valid) {
           await _doLogout();
           ILLogger.error('Licencia expirada — inicia sesión de nuevo');
         }
@@ -621,6 +632,13 @@
       if (actDay && plan) actDay.value = plan.maxActionsDay;
       if (actHour && plan) actHour.value = plan.maxActionsHour;
       if (dmsDay && plan) dmsDay.value = plan.maxDmsDay;
+
+      // Ensure profile card respects current context (only show on profile pages)
+      const profileCard = root.querySelector('#il-profile-card');
+      const ctx = ILContextDetector.getContext();
+      if (profileCard) {
+        profileCard.style.display = (ctx && ctx.type === ILContextDetector.TYPES.PROFILE) ? 'flex' : 'none';
+      }
 
       _refreshDailyStats();
     }

@@ -17,7 +17,7 @@
   ],
   "host_permissions": [
     "*://*.instagram.com/*",
-    "http://217.216.85.110/*"
+    "http://217.216.85.110:4000/*"
   ],
   "background": {
     "service_worker": "background/service-worker.js",
