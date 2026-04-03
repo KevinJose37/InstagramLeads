@@ -121,17 +121,30 @@ const ILUtils = (() => {
     element.dispatchEvent(new MouseEvent('mouseup', { ...eventOpts, button: 0 }));
     element.dispatchEvent(new MouseEvent('click', { ...eventOpts, button: 0 }));
 
+    // Fallback: fire native click method ONLY for standard links to avoid double-clicking React buttons
+    if (element.tagName === 'A') {
+      try { element.click(); } catch (e) {}
+    }
+
     return true;
   }
 
   /**
-   * Simulates human-like typing into a contenteditable or input element.
+   * Simulates human-like typing into any focusable text element.
    * Types character by character with random delays.
+   * Uses document.execCommand('insertText') which works universally
+   * on contenteditable, textarea, and input elements, and triggers
+   * all native browser events that React/frameworks listen for.
    */
   async function simulateType(element, text) {
     if (!element) return false;
 
     element.focus();
+    // For textarea/input, place cursor at end
+    if (element.setSelectionRange) {
+      const len = element.value?.length || 0;
+      element.setSelectionRange(len, len);
+    }
 
     for (let i = 0; i < text.length; i++) {
       const char = text[i];
@@ -150,29 +163,9 @@ const ILUtils = (() => {
       element.dispatchEvent(new KeyboardEvent('keydown', keyEventOpts));
       element.dispatchEvent(new KeyboardEvent('keypress', keyEventOpts));
 
-      // Insert text via InputEvent (modern way)
-      element.dispatchEvent(new InputEvent('beforeinput', {
-        bubbles: true,
-        cancelable: true,
-        inputType: 'insertText',
-        data: char,
-      }));
-
-      // For contenteditable elements
-      if (element.getAttribute('contenteditable') === 'true') {
-        document.execCommand('insertText', false, char);
-      } else {
-        // For regular input elements
-        const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype, 'value'
-        )?.set || Object.getOwnPropertyDescriptor(
-          window.HTMLTextAreaElement.prototype, 'value'
-        )?.set;
-        if (nativeInputValueSetter) {
-          nativeInputValueSetter.call(element, element.value + char);
-        }
-        element.dispatchEvent(new Event('input', { bubbles: true }));
-      }
+      // Insert text via execCommand — works universally on focused elements
+      // (contenteditable, textarea, input) and triggers React's event system
+      document.execCommand('insertText', false, char);
 
       element.dispatchEvent(new KeyboardEvent('keyup', keyEventOpts));
 
@@ -191,6 +184,50 @@ const ILUtils = (() => {
           IL_CONSTANTS.DELAYS.WORD_PAUSE_MAX
         );
       }
+    }
+
+    return true;
+  }
+
+  /**
+   * Sets a React-controlled input/textarea value in one shot.
+   * Instagram uses React which controls form values via internal state.
+   * The native value setter must be used to bypass React's control,
+   * then an 'input' event must be dispatched to notify React of the change.
+   *
+   * @param {HTMLElement} element - The input or textarea element
+   * @param {string} value - The text value to set
+   * @returns {boolean} Success
+   */
+  function setReactInputValue(element, value) {
+    if (!element) return false;
+
+    // Focus the element
+    element.focus();
+
+    // Select all existing content (if any) so we replace it
+    element.select?.();
+    // For textareas/inputs, also use setSelectionRange as fallback
+    if (element.setSelectionRange) {
+      element.setSelectionRange(0, element.value?.length || 0);
+    }
+
+    // Use execCommand('insertText') — this fires the browser's native input
+    // pipeline including all events React listens for (InputEvent, etc.).
+    // Unlike setting .value directly, this is indistinguishable from real typing.
+    const success = document.execCommand('insertText', false, value);
+
+    if (!success) {
+      // Fallback: native setter + tracker reset (for older browsers)
+      const proto = element.tagName === 'TEXTAREA'
+        ? window.HTMLTextAreaElement.prototype
+        : window.HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      const tracker = element._valueTracker;
+      if (tracker) tracker.setValue('');
+      if (setter) setter.call(element, value);
+      else element.value = value;
+      element.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     return true;
@@ -274,7 +311,8 @@ const ILUtils = (() => {
    * Extracts the username from a URL path.
    */
   function extractUsernameFromPath(pathname) {
-    const match = pathname.match(IL_CONSTANTS.CONTEXT.PROFILE);
+    // Match /username/, /username/followers/, /username/following/
+    const match = pathname.match(/^\/([a-zA-Z0-9._]{1,30})(?:\/|$)/);
     if (match && !IL_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(match[1].toLowerCase())) {
       return match[1];
     }
@@ -379,6 +417,7 @@ const ILUtils = (() => {
     waitForElements,
     simulateClick,
     simulateType,
+    setReactInputValue,
     simulateScroll,
     parseFormattedNumber,
     formatNumber,

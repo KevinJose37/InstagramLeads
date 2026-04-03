@@ -16,7 +16,7 @@ const ILStorage = (() => {
       const result = await chrome.storage.local.get(key);
       return result[key] !== undefined ? result[key] : defaultValue;
     } catch (e) {
-      ILLogger.error(`Error leyendo storage [${key}]`, e.message);
+      // Silently return default during early initialization
       return defaultValue;
     }
   }

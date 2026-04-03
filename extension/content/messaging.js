@@ -1,164 +1,101 @@
 /**
- * InstaLeads Pro — Messaging System
+ * LeadsGram — Messaging System
  * 
- * Template-based messaging with variable substitution,
- * multiple modes (manual, template, AI-ready), and
- * batch messaging support.
+ * AI-powered message variation generation via external API.
+ * Generates unique variations for each message to avoid bot detection.
  */
 
 const ILMessaging = (() => {
 
-  let _mode = IL_CONSTANTS.MSG_MODES.TEMPLATE;
-  let _currentTemplate = null;
+  const API_URL = 'http://217.216.85.110:8000/api/v1/variations';
+  const API_KEY = 'dev-test-key-12345';
 
   /**
-   * Available template variables
+   * Generate message variations via API
+   * @param {string} message - Base message text
+   * @param {number} numVariations - Number of variations to generate
+   * @param {string} tone - Message tone
+   * @param {string} context - Business context
+   * @param {string} rules - Additional rules
+   * @returns {Promise<string[]>} Array of message variations
    */
-  const VARIABLES = {
-    '{username}': { label: 'Nombre de usuario', resolver: (ctx) => ctx.username || '' },
-    '{fullName}': { label: 'Nombre completo', resolver: (ctx) => ctx.fullName || ctx.username || '' },
-    '{bio}': { label: 'Biografía', resolver: (ctx) => ctx.bio || '' },
-    '{date}': { label: 'Fecha actual', resolver: () => new Date().toLocaleDateString('es-CO') },
-    '{time}': { label: 'Hora actual', resolver: () => new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) },
-    '{day}': { label: 'Día de la semana', resolver: () => new Date().toLocaleDateString('es-CO', { weekday: 'long' }) },
-    '{myName}': { label: 'Tu nombre', resolver: async () => {
-      const settings = await ILStorage.getSettings();
-      return settings.myName || 'Tu nombre';
-    }},
-    '{custom1}': { label: 'Campo personalizado 1', resolver: (ctx) => ctx.custom1 || '' },
-    '{custom2}': { label: 'Campo personalizado 2', resolver: (ctx) => ctx.custom2 || '' },
-  };
+  async function generateVariations(message, numVariations = 20, tone = 'amigable', context = '', rules = '') {
+    ILLogger.info(`Generando ${numVariations} variaciones del mensaje...`);
 
-  /**
-   * Sets the messaging mode
-   */
-  function setMode(mode) {
-    _mode = mode;
-    ILLogger.info(`Modo de mensajería: ${mode}`);
-  }
+    try {
+      const body = {
+        message,
+        num_variations: numVariations,
+        tone,
+      };
 
-  /**
-   * Gets current mode
-   */
-  function getMode() {
-    return _mode;
-  }
+      if (context) body.context = context;
+      if (rules) body.rules = [rules];
 
-  /**
-   * Processes a template string by replacing variables
-   */
-  async function processTemplate(templateText, context = {}) {
-    let result = templateText;
+      // Route through service worker (MV3 content scripts can't do cross-origin fetch)
+      const result = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({
+          type: 'API_PROXY',
+          url: API_URL,
+          options: {
+            method: 'POST',
+            headers: {
+              'X-API-Key': API_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+          },
+        }, (response) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve(response);
+          }
+        });
+      });
 
-    for (const [variable, config] of Object.entries(VARIABLES)) {
-      if (result.includes(variable)) {
-        const value = await config.resolver(context);
-        result = result.replaceAll(variable, value);
+      if (!result.ok) {
+        const errDetail = typeof result.body === 'string' ? result.body : JSON.stringify(result.body);
+        throw new Error(`API error ${result.status}: ${errDetail}`);
       }
-    }
 
-    return result;
-  }
+      const data = result.body;
 
-  /**
-   * Creates a new message template
-   */
-  async function createTemplate(name, text) {
-    const templates = await ILStorage.getTemplates();
-    const template = {
-      id: ILUtils.generateId(),
-      name,
-      text,
-      isDefault: false,
-      createdAt: new Date().toISOString(),
-    };
-    templates.push(template);
-    await ILStorage.setTemplates(templates);
-    ILLogger.success(`Plantilla creada: "${name}"`);
-    return template;
-  }
+      if (data.status !== 'success' || !data.variations) {
+        throw new Error('Respuesta inválida de la API');
+      }
 
-  /**
-   * Updates an existing template
-   */
-  async function updateTemplate(id, updates) {
-    const templates = await ILStorage.getTemplates();
-    const idx = templates.findIndex(t => t.id === id);
-    if (idx >= 0) {
-      templates[idx] = { ...templates[idx], ...updates, updatedAt: new Date().toISOString() };
-      await ILStorage.setTemplates(templates);
-      ILLogger.info(`Plantilla actualizada: "${templates[idx].name}"`);
-      return templates[idx];
-    }
-    return null;
-  }
+      ILLogger.success(`${data.variations.length} variaciones generadas en ${data.generation_time_seconds}s`);
+      return data.variations;
 
-  /**
-   * Deletes a template
-   */
-  async function deleteTemplate(id) {
-    const templates = await ILStorage.getTemplates();
-    const filtered = templates.filter(t => t.id !== id);
-    await ILStorage.setTemplates(filtered);
-    ILLogger.info('Plantilla eliminada');
-  }
-
-  /**
-   * Gets all templates
-   */
-  async function getTemplates() {
-    return await ILStorage.getTemplates();
-  }
-
-  /**
-   * Sends a message to a user
-   * @param {string} username - Target username
-   * @param {string} message - Message text (already processed)
-   */
-  async function sendDirectMessage(username, message) {
-    ILLogger.info(`Preparando DM para @${username}...`);
-
-    // Add tasks to the RPA engine
-    ILRPAEngine.addTasks([
-      { type: 'openDM', username },
-      { type: 'wait', ms: 2000 },
-      { type: 'sendMessage', message },
-    ]);
-
-    // Start if not already running
-    const status = ILRPAEngine.getStatus();
-    if (status.state === IL_CONSTANTS.STATES.IDLE || status.state === IL_CONSTANTS.STATES.COMPLETED) {
-      await ILRPAEngine.start();
+    } catch (error) {
+      ILLogger.error(`Error generando variaciones: ${error.message}`);
+      throw error;
     }
   }
 
   /**
-   * Batch send messages to multiple users
-   * @param {string[]} usernames - Array of target usernames
-   * @param {string} templateId - Template ID to use
-   * @param {Object} extraContext - Additional context variables
+   * Batch send messages via ig.me/m/ using pre-generated variations
+   * @param {string[]} usernames - Target usernames
+   * @param {string[]} variations - Pre-generated message variations
    */
-  async function batchSend(usernames, templateId, extraContext = {}) {
-    const templates = await getTemplates();
-    const template = templates.find(t => t.id === templateId);
-
-    if (!template) {
-      ILLogger.error('Plantilla no encontrada');
+  async function batchSendWithVariations(usernames, variations) {
+    if (!variations || variations.length === 0) {
+      ILLogger.error('No hay variaciones de mensaje para enviar');
       return;
     }
 
-    ILLogger.info(`Iniciando envío masivo: ${usernames.length} destinatarios`);
+    ILLogger.info(`Iniciando envío masivo: ${usernames.length} destinatarios, ${variations.length} variaciones`);
 
     const tasks = [];
-    for (const username of usernames) {
-      const context = { username, ...extraContext };
-      const message = await processTemplate(template.text, context);
+    for (let i = 0; i < usernames.length; i++) {
+      const username = usernames[i];
+      // Cycle through variations to avoid repeating
+      const message = variations[i % variations.length];
 
       tasks.push(
-        { type: 'navigateToProfile', username },
-        { type: 'wait', ms: 1000 },
-        { type: 'openDM', username },
-        { type: 'wait', ms: 1500 },
+        { type: 'openDMViaLink', username },
+        { type: 'wait', ms: 2000 },
         { type: 'sendMessage', message },
         { type: 'wait', ms: Math.floor(Math.random() * 5000) + 3000 },
       );
@@ -170,43 +107,92 @@ const ILMessaging = (() => {
   }
 
   /**
-   * Preview a template with sample data
+   * Check API health
    */
-  async function previewTemplate(templateText) {
-    const sampleContext = {
-      username: 'usuario_ejemplo',
-      fullName: 'Juan Pérez',
-      bio: 'Emprendedor | Marketing Digital',
-      custom1: 'valor_personalizado1',
-      custom2: 'valor_personalizado2',
-    };
-
-    return await processTemplate(templateText, sampleContext);
+  async function checkAPIHealth() {
+    try {
+      const result = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({
+          type: 'API_PROXY',
+          url: 'http://217.216.85.110:8000/api/v1/health',
+          options: { method: 'GET' },
+        }, (response) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve(response);
+          }
+        });
+      });
+      return result.ok ? result.body : { status: 'error', error: result.statusText };
+    } catch (error) {
+      return { status: 'error', error: error.message };
+    }
   }
-
   /**
-   * Gets available variables documentation
+   * Generate a comment for an Instagram post via API
+   * @param {string} postContent - The text content/caption of the post
+   * @param {string} tone - Comment tone
+   * @param {string[]} rules - Additional rules
+   * @returns {Promise<string>} The generated comment text
    */
-  function getVariablesDocs() {
-    return Object.entries(VARIABLES).map(([key, config]) => ({
-      variable: key,
-      label: config.label,
-    }));
+  async function generateComment(postContent, tone = 'amigable', rules = []) {
+    ILLogger.info('Generando comentario para el post...');
+
+    try {
+      const body = {
+        post_content: postContent,
+        tone,
+      };
+
+      if (rules && rules.length > 0) body.rules = rules;
+
+      const result = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({
+          type: 'API_PROXY',
+          url: 'http://217.216.85.110:8000/api/v1/comments',
+          options: {
+            method: 'POST',
+            headers: {
+              'X-API-Key': API_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+          },
+        }, (response) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve(response);
+          }
+        });
+      });
+
+      if (!result.ok) {
+        const errDetail = typeof result.body === 'string' ? result.body : JSON.stringify(result.body);
+        throw new Error(`API error ${result.status}: ${errDetail}`);
+      }
+
+      const data = result.body;
+
+      if (data.status !== 'success' || !data.comment) {
+        throw new Error('Respuesta inválida de la API de comentarios');
+      }
+
+      ILLogger.success(`Comentario generado en ${data.generation_time_seconds}s`);
+      return data.comment;
+
+    } catch (error) {
+      ILLogger.error(`Error generando comentario: ${error.message}`);
+      throw error;
+    }
   }
 
   return {
-    setMode,
-    getMode,
-    processTemplate,
-    createTemplate,
-    updateTemplate,
-    deleteTemplate,
-    getTemplates,
-    sendDirectMessage,
-    batchSend,
-    previewTemplate,
-    getVariablesDocs,
-    VARIABLES,
+    generateVariations,
+    batchSendWithVariations,
+    generateComment,
+    checkAPIHealth,
   };
 
 })();

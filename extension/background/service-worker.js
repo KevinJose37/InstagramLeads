@@ -1,13 +1,13 @@
 /**
- * InstaLeads Pro — Background Service Worker
+ * LeadsGram — Background Service Worker
  * 
  * Handles extension lifecycle, message routing,
- * daily counter resets, and badge updates.
+ * daily counter resets, badge updates, and API proxying.
  */
 
 // ── Extension Install/Update ──
 chrome.runtime.onInstalled.addListener((details) => {
-  console.log(`[InstaLeads Pro] ${details.reason === 'install' ? 'Instalado' : 'Actualizado'}`);
+  console.log(`[LeadsGram] ${details.reason === 'install' ? 'Instalado' : 'Actualizado'}`);
 
   // Set default settings on install
   if (details.reason === 'install') {
@@ -20,27 +20,13 @@ chrome.runtime.onInstalled.addListener((details) => {
         dmsPerDay: 30,
         followersLimit: 500,
         humanSimLevel: 'medium',
+        businessContext: '',
         autoExport: false,
         exportFormat: 'csv',
         panelPosition: { x: null, y: null },
         panelCollapsed: false,
         panelVisible: true,
-        myName: '',
       },
-      il_templates: [
-        {
-          id: 'default_1',
-          name: 'Presentación básica',
-          text: 'Hola {username}, vi tu perfil y me pareció muy interesante tu contenido. ¿Podríamos conversar?',
-          isDefault: true,
-        },
-        {
-          id: 'default_2',
-          name: 'Propuesta de colaboración',
-          text: 'Hola {username}, soy {myName}. Me encantaría explorar una posible colaboración contigo. ¿Tienes un momento para hablar?',
-          isDefault: true,
-        }
-      ],
       il_scraped_data: [],
       il_daily_stats: {
         date: new Date().toISOString().split('T')[0],
@@ -63,7 +49,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 // ── Alarm Handler ──
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'dailyReset') {
-    console.log('[InstaLeads Pro] Reseteando contadores diarios');
+    console.log('[LeadsGram] Reseteando contadores diarios');
     chrome.storage.local.set({
       il_daily_stats: {
         date: new Date().toISOString().split('T')[0],
@@ -74,7 +60,6 @@ chrome.alarms.onAlarm.addListener((alarm) => {
         errorTimestamps: [],
       }
     });
-    // Reset badge
     chrome.action.setBadgeText({ text: '' });
   }
 });
@@ -88,7 +73,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       break;
 
     case 'GET_TAB_STATUS':
-      // Check if Instagram is open in any tab
       chrome.tabs.query({ url: '*://*.instagram.com/*' }, (tabs) => {
         sendResponse({
           isInstagramOpen: tabs.length > 0,
@@ -96,17 +80,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           tabs: tabs.map(t => ({ id: t.id, url: t.url, title: t.title })),
         });
       });
-      return true; // async
+      return true;
 
     case 'SEND_TO_CONTENT':
-      // Forward message to content script
       if (message.tabId) {
         chrome.tabs.sendMessage(message.tabId, message.data, (response) => {
           sendResponse(response);
         });
         return true;
       }
-      // Send to all Instagram tabs
       chrome.tabs.query({ url: '*://*.instagram.com/*' }, (tabs) => {
         if (tabs.length > 0) {
           chrome.tabs.sendMessage(tabs[0].id, message.data, (response) => {
@@ -118,10 +100,111 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
       return true;
 
+    case 'API_PROXY':
+      // Proxy fetch requests from content scripts (MV3 cross-origin restriction)
+      _proxyFetch(message.url, message.options)
+        .then(result => sendResponse(result))
+        .catch(err => sendResponse({ error: err.message }));
+      return true; // async
+
+    case 'EXECUTE_LIKE_CLICK':
+      // Execute like-click code in the page's MAIN world.
+      // Content scripts run in an isolated world where dispatchEvent
+      // doesn't reach React. This is the MV3-correct way to bridge that gap.
+      chrome.scripting.executeScript({
+        target: { tabId: sender.tab.id },
+        world: 'MAIN',
+        func: () => {
+          // Check if already liked first
+          const allUnlikeSvgs = document.querySelectorAll('svg[aria-label="Ya no me gusta"], svg[aria-label="Unlike"]');
+          for (let i = 0; i < allUnlikeSvgs.length; i++) {
+            const btn = allUnlikeSvgs[i].closest('[role="button"]');
+            if (btn) {
+              const rect = btn.getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0 && rect.top >= 0) {
+                return 'already_liked';
+              }
+            }
+          }
+
+          // Find ALL possible like SVGs
+          const allLikeSvgs = document.querySelectorAll('svg[aria-label="Like"], svg[aria-label="Me gusta"]');
+          let targetBtn = null;
+          let coords = { x: 0, y: 0 };
+
+          for (let j = 0; j < allLikeSvgs.length; j++) {
+            const btn2 = allLikeSvgs[j].closest('[role="button"]');
+            if (btn2) {
+              const rect2 = btn2.getBoundingClientRect();
+              if (rect2.width > 0 && rect2.height > 0 && rect2.top >= 0) {
+                targetBtn = btn2;
+                coords.x = rect2.left + rect2.width / 2;
+                coords.y = rect2.top + rect2.height / 2;
+                break;
+              }
+            }
+          }
+
+          if (targetBtn && coords.x > 0) {
+            const config = {
+              bubbles: true,
+              cancelable: true,
+              view: window,
+              clientX: coords.x,
+              clientY: coords.y,
+              buttons: 1
+            };
+
+            targetBtn.dispatchEvent(new MouseEvent('mousedown', config));
+            targetBtn.dispatchEvent(new MouseEvent('mouseup', config));
+            targetBtn.dispatchEvent(new MouseEvent('click', config));
+            return 'liked';
+          }
+
+          return 'not_found';
+        },
+      }).then((results) => {
+        const result = results?.[0]?.result || 'not_found';
+        sendResponse({ result });
+      }).catch((err) => {
+        console.error('[LeadsGram] EXECUTE_LIKE_CLICK error:', err);
+        sendResponse({ result: 'not_found', error: err.message });
+      });
+      return true; // async
+
     default:
       sendResponse({ error: 'Unknown message type' });
   }
 });
+
+// ── API Proxy for Content Script ──
+async function _proxyFetch(url, options = {}) {
+  try {
+    const response = await fetch(url, options);
+    const contentType = response.headers.get('content-type') || '';
+    let body;
+
+    if (contentType.includes('application/json')) {
+      body = await response.json();
+    } else {
+      body = await response.text();
+    }
+
+    return {
+      ok: response.ok,
+      status: response.status,
+      statusText: response.statusText,
+      body,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      status: 0,
+      statusText: 'Network Error',
+      error: error.message,
+    };
+  }
+}
 
 // ── Badge Update ──
 function _updateBadge(count) {

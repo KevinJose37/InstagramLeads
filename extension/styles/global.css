@@ -1,5 +1,5 @@
 /* ============================================
-   InstaLeads Pro — Design System
+   LeadsGram — Design System
    ============================================ */
 
 :root {
@@ -87,6 +87,30 @@
   --il-z-panel: 99990;
   --il-z-overlay: 99995;
   --il-z-tooltip: 99999;
+}
+
+/* ---- Light Theme Surface Colors ---- */
+.il-theme-light {
+  --il-bg-primary: #FFFFFF;
+  --il-bg-secondary: #F3F4F6;
+  --il-bg-tertiary: #E5E7EB;
+  --il-bg-elevated: #FFFFFF;
+  --il-bg-glass: rgba(255, 255, 255, 0.85);
+  --il-bg-glass-hover: rgba(243, 244, 246, 0.9);
+
+  --il-text-primary: #111827;
+  --il-text-secondary: #374151;
+  --il-text-tertiary: #6B7280;
+  --il-text-inverse: #FFFFFF;
+
+  --il-border: rgba(0, 0, 0, 0.08);
+  --il-border-hover: rgba(0, 0, 0, 0.15);
+  --il-border-active: rgba(139, 92, 246, 0.8);
+  --il-divider: rgba(0, 0, 0, 0.06);
+
+  --il-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --il-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --il-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
 /* ---- Animations ---- */

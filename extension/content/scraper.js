@@ -379,56 +379,160 @@ const ILScraper = (() => {
     let staleCount = 0;
     const MAX_STALE_ROUNDS = 5;
 
-    // Find the dialog
-    const dialog = document.querySelector('div[role="dialog"]');
+    // ── Step 1: Find the visible dialog ──
+    let dialog = null;
+    const dialogs = document.querySelectorAll('div[role="dialog"]');
+    ILLogger.debug(`Diálogos encontrados: ${dialogs.length}`);
+
+    for (const d of dialogs) {
+      const style = window.getComputedStyle(d);
+      if (style.display !== 'none' && d.offsetHeight > 0) {
+        dialog = d;
+        break;
+      }
+    }
+
+    if (!dialog && dialogs.length > 0) {
+      dialog = dialogs[dialogs.length - 1];
+    }
+
     if (!dialog) {
       ILLogger.error('No se encontró el diálogo de seguidores/seguidos');
       return [];
     }
 
-    // Find the scrollable container
+    ILLogger.debug(`Diálogo encontrado — alto: ${dialog.offsetHeight}px`);
+
+    // ── Step 2: Find the scrollable container (multiple strategies) ──
     let scrollContainer = null;
-    const divs = dialog.querySelectorAll('div');
-    for (const div of divs) {
+
+    // Strategy 1: Look for overflow-y auto/scroll with content taller than viewport
+    const allDivs = dialog.querySelectorAll('div');
+    for (const div of allDivs) {
       const style = window.getComputedStyle(div);
-      if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && div.scrollHeight > div.clientHeight) {
+      if (
+        (style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflow === 'auto' || style.overflow === 'scroll') &&
+        div.scrollHeight > div.clientHeight + 10
+      ) {
         scrollContainer = div;
+        ILLogger.debug(`Scroll container (strategy 1): scrollHeight=${div.scrollHeight}, clientHeight=${div.clientHeight}`);
         break;
       }
     }
-    if (!scrollContainer) scrollContainer = dialog;
 
-    // Extract usernames from visible items
+    // Strategy 2: Look for the div with the largest scrollHeight inside the dialog
+    if (!scrollContainer) {
+      let maxScrollHeight = 0;
+      for (const div of allDivs) {
+        if (div.scrollHeight > div.clientHeight + 50 && div.scrollHeight > maxScrollHeight && div.childElementCount > 2) {
+          maxScrollHeight = div.scrollHeight;
+          scrollContainer = div;
+        }
+      }
+      if (scrollContainer) {
+        ILLogger.debug(`Scroll container (strategy 2): scrollHeight=${scrollContainer.scrollHeight}, clientHeight=${scrollContainer.clientHeight}`);
+      }
+    }
+
+    // Strategy 3: Look for a container that holds multiple <a> profile links
+    if (!scrollContainer) {
+      for (const div of allDivs) {
+        const linksInside = div.querySelectorAll('a[href^="/"]');
+        if (linksInside.length >= 3 && div.clientHeight > 100 && div.clientHeight < dialog.clientHeight) {
+          scrollContainer = div;
+          ILLogger.debug(`Scroll container (strategy 3): ${linksInside.length} links, height=${div.clientHeight}`);
+          break;
+        }
+      }
+    }
+
+    if (!scrollContainer) {
+      scrollContainer = dialog;
+      ILLogger.warn('No se encontró scroll container, usando diálogo como fallback');
+    }
+
+    // ── Step 3: Extract usernames from visible items ──
+    function _extractUsernameFromHref(href) {
+      if (!href || href === '/') return null;
+
+      // Handle both relative (/username/) and absolute (https://instagram.com/username/) paths
+      let path = href;
+      try {
+        // If it's a full URL, extract the pathname
+        if (href.startsWith('http')) {
+          path = new URL(href).pathname;
+        }
+      } catch (e) {
+        // Not a valid URL, treat as path
+      }
+
+      // Split by / and take the first non-empty segment
+      const segments = path.split('/').filter(Boolean);
+      if (segments.length === 0) return null;
+
+      const candidate = segments[0].trim();
+
+      // Validate as a username
+      if (!candidate || candidate.length === 0 || candidate.length > 30) return null;
+      if (!/^[a-zA-Z0-9._]+$/.test(candidate)) return null;
+      if (IL_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(candidate.toLowerCase())) return null;
+
+      return candidate;
+    }
+
     function extractVisible() {
-      // Look for links that point to user profiles
+      let newCount = 0;
+
+      // Primary: Look for <a href="/username/"> links inside the dialog
       const links = dialog.querySelectorAll('a[href]');
       for (const link of links) {
         const href = link.getAttribute('href');
-        if (!href || !href.startsWith('/') || href === '/') continue;
-
-        // Extract username from href (remove slashes)
-        const username = href.replace(/\//g, '').trim();
-        if (!username || username.length === 0 || username.length > 30) continue;
-        if (IL_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(username.toLowerCase())) continue;
-
-        // Skip if it's not a username pattern
-        if (!/^[a-zA-Z0-9._]+$/.test(username)) continue;
-
-        // Skip if already collected
-        if (usersMap.has(username)) continue;
+        const username = _extractUsernameFromHref(href);
+        if (!username || usersMap.has(username)) continue;
 
         usersMap.set(username, {
           username,
           profileUrl: `https://www.instagram.com/${username}/`,
-          dmUrl: null, // Will be populated when visiting the profile
+          dmUrl: null,
           source: 'follower_list',
           extractedAt: new Date().toISOString(),
         });
+        newCount++;
       }
+
+      // Secondary: Look for <span role="link"> elements (Instagram sometimes uses these)
+      const roleLinks = dialog.querySelectorAll('span[role="link"][tabindex], a[role="link"]');
+      for (const el of roleLinks) {
+        const href = el.getAttribute('href') || el.closest('a')?.getAttribute('href');
+        const username = _extractUsernameFromHref(href);
+        if (!username || usersMap.has(username)) continue;
+
+        usersMap.set(username, {
+          username,
+          profileUrl: `https://www.instagram.com/${username}/`,
+          dmUrl: null,
+          source: 'follower_list',
+          extractedAt: new Date().toISOString(),
+        });
+        newCount++;
+      }
+
+      return newCount;
     }
 
     // Initial extraction
-    extractVisible();
+    const initialCount = extractVisible();
+    ILLogger.debug(`Extracción inicial: ${initialCount} usuarios encontrados de ${document.querySelectorAll('div[role="dialog"] a[href]').length} links en diálogo`);
+
+    // If no users found even in initial extraction, something is fundamentally wrong
+    if (usersMap.size === 0) {
+      // Debug: log all links found to help diagnose
+      const debugLinks = dialog.querySelectorAll('a[href]');
+      ILLogger.warn(`⚠️ 0 usuarios en extracción inicial. Links encontrados: ${debugLinks.length}`);
+      for (let i = 0; i < Math.min(5, debugLinks.length); i++) {
+        ILLogger.debug(`  Link[${i}]: href="${debugLinks[i].getAttribute('href')}" | text="${debugLinks[i].textContent.trim().substring(0, 30)}"`);
+      }
+    }
 
     // Scroll and extract loop
     while (usersMap.size < maxCount && staleCount < MAX_STALE_ROUNDS) {
@@ -437,11 +541,16 @@ const ILScraper = (() => {
         break;
       }
 
+      // Scroll the container
+      const prevScrollTop = scrollContainer.scrollTop;
       await ILUtils.simulateScroll(scrollContainer, 400, 'down');
       await ILUtils.randomDelay(
         IL_CONSTANTS.DELAYS.SCROLL_PAUSE_MIN,
         IL_CONSTANTS.DELAYS.SCROLL_PAUSE_MAX
       );
+
+      // Check if scroll actually moved (important diagnostic)
+      const didScroll = scrollContainer.scrollTop > prevScrollTop;
 
       extractVisible();
 
@@ -451,7 +560,23 @@ const ILScraper = (() => {
 
       if (usersMap.size === lastCount) {
         staleCount++;
-        ILLogger.debug(`Sin nuevos usuarios (intento ${staleCount}/${MAX_STALE_ROUNDS})`);
+        if (!didScroll && staleCount === 1) {
+          ILLogger.warn(`El scroll no se movió — el container podría no ser correcto (scrollTop=${scrollContainer.scrollTop})`);
+          // Attempt to find a better scroll container
+          for (const div of allDivs) {
+            if (div !== scrollContainer && div.scrollHeight > div.clientHeight + 20) {
+              const testPrev = div.scrollTop;
+              div.scrollTop += 100;
+              if (div.scrollTop > testPrev) {
+                div.scrollTop = testPrev; // Reset
+                scrollContainer = div;
+                ILLogger.info(`🔄 Cambio de scroll container: scrollHeight=${div.scrollHeight}`);
+                break;
+              }
+            }
+          }
+        }
+        ILLogger.debug(`Sin nuevos usuarios (intento ${staleCount}/${MAX_STALE_ROUNDS}) | scroll moved: ${didScroll}`);
         await ILUtils.sleep(1500);
       } else {
         staleCount = 0;

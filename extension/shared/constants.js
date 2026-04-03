@@ -1,5 +1,5 @@
 /**
- * InstaLeads Pro — Constants & Configuration
+ * LeadsGram — Constants & Configuration
  * 
  * All Instagram DOM selectors and configuration values are centralized here.
  * Selectors prioritize aria-labels and structural patterns over CSS class names
@@ -9,8 +9,8 @@
 const IL_CONSTANTS = {
   // ── Extension Metadata ──
   META: {
-    NAME: 'InstaLeads Pro',
-    VERSION: '1.0.0',
+    NAME: 'LeadsGram',
+    VERSION: '1.2.2',
     PREFIX: 'il-',
   },
 
@@ -84,6 +84,37 @@ const IL_CONSTANTS = {
       CHALLENGE_PAGE: '#challenge_action_form, form[action*="challenge"]',
     },
 
+    // Posts / Comments
+    POST: {
+      GRID_ITEMS: 'article a[href*="/p/"], main a[href*="/p/"], article a[href*="/reel/"]',
+      CAPTION: 'article span[dir="auto"], article div[role="button"] span',
+      COMMENT_INPUT: 'textarea[aria-label*="comentario"], textarea[aria-label*="comment"], textarea[placeholder*="comentario"], textarea[placeholder*="comment"]',
+      COMMENT_POST_BTN: 'form button[type="submit"], div[role="dialog"] button:not([aria-label])',
+      POST_ARTICLE: 'article[role="presentation"], div[role="dialog"] article',
+    },
+
+    // Likes
+    LIKE: {
+      HEART_BTN: 'span button svg[aria-label*="Me gusta"], span button svg[aria-label*="Like"]',
+      UNLIKE_BTN: 'span button svg[aria-label*="Ya no me gusta"], span button svg[aria-label*="Unlike"]',
+      POST_NEXT: 'button[aria-label*="Siguiente"], button[aria-label*="Next"]',
+    },
+
+    // Stories
+    STORY: {
+      CIRCLES: 'header canvas, div[role="banner"] canvas',
+      LIKE_BTN: 'svg[aria-label*="Me gusta"], svg[aria-label*="Like"]',
+      NEXT_BTN: 'button[aria-label*="Siguiente"], button[aria-label*="Next"]',
+      CLOSE_BTN: 'button[aria-label*="Cerrar"], button[aria-label*="Close"]',
+      VIEWER: 'div[role="dialog"] section, section[style*="position"]',
+    },
+
+    // Close Friends
+    CLOSE_FRIENDS: {
+      OPTIONS_BTN: 'header button[aria-label*="Opciones"], header svg[aria-label*="Opciones"], header button[aria-label*="Options"], header svg[aria-label*="Options"]',
+      THREE_DOTS: 'header section button:has(svg[aria-label*="opciones"]), header section button:has(svg[aria-label*="Options"]), header section button:has(svg[aria-label*="Más"])',
+    },
+
     // General
     NAV_BAR: 'nav[role="navigation"]',
     MAIN_CONTENT: 'main[role="main"]',
@@ -155,6 +186,7 @@ const IL_CONSTANTS = {
       dmsPerDay: 30,
       followersLimit: 500,
       humanSimLevel: 'medium', // low, medium, high
+      businessContext: '',
       autoExport: false,
       exportFormat: 'csv',
       panelPosition: { x: null, y: null },

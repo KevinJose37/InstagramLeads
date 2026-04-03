@@ -1,5 +1,5 @@
 /**
- * InstaLeads Pro — RPA Engine
+ * LeadsGram — RPA Engine
  * 
  * Task queue-based automation controller with human-like behavior.
  * State machine: idle → running → paused → completed / error
@@ -36,6 +36,42 @@ const ILRPAEngine = (() => {
     _emit('state-change', { from: old, to: newState });
   }
 
+  /**
+   * Persists remaining tasks to chrome.storage before page navigation.
+   * This allows resuming tasks after a full page reload.
+   */
+  async function _persistRemainingTasks() {
+    const remaining = _taskQueue.slice(_currentTaskIndex + 1);
+    if (remaining.length > 0) {
+      await new Promise((resolve) => {
+        chrome.storage.local.set({ 'il_pending_tasks': JSON.stringify(remaining) }, resolve);
+      });
+      ILLogger.info(`💾 ${remaining.length} tareas guardadas para reanudar tras navegación`);
+    }
+  }
+
+  /**
+   * Loads pending tasks from a previous session (after page reload)
+   */
+  async function loadPendingTasks() {
+    return new Promise((resolve) => {
+      chrome.storage.local.get('il_pending_tasks', (data) => {
+        if (data.il_pending_tasks) {
+          try {
+            const tasks = JSON.parse(data.il_pending_tasks);
+            chrome.storage.local.remove('il_pending_tasks');
+            resolve(tasks);
+          } catch (e) {
+            chrome.storage.local.remove('il_pending_tasks');
+            resolve([]);
+          }
+        } else {
+          resolve([]);
+        }
+      });
+    });
+  }
+
   // ── Task Definitions ──
 
   /**
@@ -48,14 +84,13 @@ const ILRPAEngine = (() => {
     async navigateToProfile(task) {
       const url = `https://www.instagram.com/${task.username}/`;
       ILLogger.info(`Navegando a perfil: @${task.username}`);
+
+      // Persist remaining tasks — page will fully reload
+      await _persistRemainingTasks();
+
       window.location.href = url;
-
-      // Wait for page to load
-      await ILUtils.waitForElement(IL_CONSTANTS.SELECTORS.PROFILE.HEADER, 15000);
-      await ILUtils.sleep(2000); // Extra wait for full render
-
-      ILLogger.success(`Perfil cargado: @${task.username}`);
-      return { success: true, username: task.username };
+      // Execution stops here due to page reload
+      await new Promise(() => {});
     },
 
     /**
@@ -198,16 +233,19 @@ const ILRPAEngine = (() => {
     async sendMessage(task) {
       ILLogger.info('Enviando mensaje...');
 
-      const textInput = document.querySelector(IL_CONSTANTS.SELECTORS.DM.TEXT_INPUT);
+      // Wait for text input to be available (important after page reload)
+      const textInput = await ILUtils.waitForElement(IL_CONSTANTS.SELECTORS.DM.TEXT_INPUT, 12000);
       if (!textInput) {
         ILLogger.error('Campo de texto no encontrado');
         return { success: false, error: 'Input no encontrado' };
       }
 
+      await ILUtils.sleep(1000);
+
       // Type message character by character
       const message = task.message;
       await ILUtils.simulateType(textInput, message);
-      await ILUtils.sleep(1000); // Pause before sending
+      await ILUtils.sleep(1200); // Pause before sending
 
       // Click send button
       const sendBtn = document.querySelector(IL_CONSTANTS.SELECTORS.DM.SEND_BUTTON);
@@ -226,13 +264,126 @@ const ILRPAEngine = (() => {
     },
 
     /**
+     * Open DM via ig.me/m/ direct link.
+     * This causes a full page reload so we persist remaining tasks first.
+     */
+    async openDMViaLink(task) {
+      const url = `https://ig.me/m/${task.username}`;
+      ILLogger.info(`Abriendo DM via enlace directo: @${task.username}`);
+
+      // Persist remaining tasks — page will fully reload
+      await _persistRemainingTasks();
+
+      window.location.href = url;
+      // Execution stops here due to page redirect
+      await new Promise(() => {});
+    },
+
+    /**
+     * Follow a user from their profile page
+     */
+    async followUser(task) {
+      ILLogger.info(`Siguiendo a @${task.username}...`);
+
+      const ctx = ILContextDetector.getContext();
+      if (ctx.type !== 'profile' || ctx.username !== task.username) {
+        await TASK_EXECUTORS.navigateToProfile({ username: task.username });
+        await ILUtils.actionDelay(_sessionStartTime);
+      }
+
+      // Find follow button by text content
+      const buttons = document.querySelectorAll('header button');
+      let targetBtn = null;
+      for (const btn of buttons) {
+        const text = btn.textContent.trim().toLowerCase();
+        if (text === 'seguir' || text === 'follow') {
+          targetBtn = btn;
+          break;
+        }
+      }
+
+      if (!targetBtn) {
+        ILLogger.warn(`No se encontró botón de seguir para @${task.username} (ya lo sigues?)`);
+        return { success: false, error: 'Follow button not found' };
+      }
+
+      ILUtils.simulateClick(targetBtn);
+      await ILUtils.sleep(1500);
+      await ILAntiBlock.recordAction('follow');
+
+      ILLogger.success(`Seguido: @${task.username} ✓`);
+      return { success: true };
+    },
+
+    /**
+     * Unfollow a user from their profile page
+     */
+    async unfollowUser(task) {
+      ILLogger.info(`Dejando de seguir a @${task.username}...`);
+
+      const ctx = ILContextDetector.getContext();
+      if (ctx.type !== 'profile' || ctx.username !== task.username) {
+        await TASK_EXECUTORS.navigateToProfile({ username: task.username });
+        await ILUtils.actionDelay(_sessionStartTime);
+      }
+
+      // Find "Following"/"Siguiendo" button
+      const buttons = document.querySelectorAll('header button');
+      let targetBtn = null;
+      for (const btn of buttons) {
+        const text = btn.textContent.trim().toLowerCase();
+        if (text.includes('siguiendo') || text.includes('following')) {
+          targetBtn = btn;
+          break;
+        }
+      }
+
+      if (!targetBtn) {
+        ILLogger.warn(`No se encontró botón de siguiendo para @${task.username}`);
+        return { success: false, error: 'Following button not found' };
+      }
+
+      ILUtils.simulateClick(targetBtn);
+      await ILUtils.sleep(1500);
+
+      // Confirm unfollow if dialog appears
+      const dialog = await ILUtils.waitForElement('[role="dialog"]', 3000);
+      if (dialog) {
+        const dialogBtns = dialog.querySelectorAll('button');
+        for (const btn of dialogBtns) {
+          const text = btn.textContent.trim().toLowerCase();
+          if (text.includes('dejar') || text.includes('unfollow')) {
+            ILUtils.simulateClick(btn);
+            break;
+          }
+        }
+        await ILUtils.sleep(1000);
+      }
+
+      await ILAntiBlock.recordAction('unfollow');
+
+      ILLogger.success(`Dejado de seguir: @${task.username} ✓`);
+      return { success: true };
+    },
+
+    /**
      * Wait/delay action (for inserting pauses)
+     * Emits countdown events for UI progress display.
      */
     async wait(task) {
       const ms = task.ms || 5000;
-      ILLogger.debug(`Esperando ${Math.round(ms/1000)}s...`);
-      await ILUtils.sleep(ms);
-      return { success: true };
+      const totalSecs = Math.ceil(ms / 1000);
+      ILLogger.debug(`Esperando ${totalSecs}s...`);
+
+      // Emit countdown every second for UI
+      const startTime = Date.now();
+      const endTime = startTime + ms;
+      while (Date.now() < endTime) {
+        const remaining = Math.ceil((endTime - Date.now()) / 1000);
+        _emit('wait-tick', { remaining, total: totalSecs });
+        await ILUtils.sleep(Math.min(1000, endTime - Date.now()));
+      }
+      return { success: true, waitMs: ms };
     },
   };
 
@@ -301,6 +452,8 @@ const ILRPAEngine = (() => {
         index: i,
         total: _taskQueue.length,
         task: task.type,
+        username: task.username || null,
+        waitMs: task.ms || null,
       });
 
       // Pre-action safety check
@@ -325,6 +478,7 @@ const ILRPAEngine = (() => {
           index: i,
           total: _taskQueue.length,
           task: task.type,
+          username: task.username || null,
           result,
         });
 
@@ -422,6 +576,7 @@ const ILRPAEngine = (() => {
     getStatus,
     getQueue,
     onStateChange,
+    loadPendingTasks,
     TASK_EXECUTORS,
   };
 
