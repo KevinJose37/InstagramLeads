@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: leadsgram-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: leadsgram
+      POSTGRES_PASSWORD: leadsgram_secret
+      POSTGRES_DB: leadsgram
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leadsgram"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./api
+    container_name: leadsgram-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://leadsgram:leadsgram_secret@db:5432/leadsgram?schema=public
+      JWT_SECRET: ${JWT_SECRET:-lg-pr0duct10n-s3cr3t-ch4ng3-th1s-2024}
+      JWT_EXPIRES_IN: 7d
+      PORT: 4000
+      NODE_ENV: production
+      CORS_ORIGIN: "*"
+    ports:
+      - "4000:4000"
+
+volumes:
+  pgdata:

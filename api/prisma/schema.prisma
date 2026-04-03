@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Plan {
+  id              Int            @id @default(autoincrement())
+  name            String         @unique
+  slug            String         @unique
+  maxActionsDay   Int            @map("max_actions_day")
+  maxDmsDay       Int            @map("max_dms_day")
+  maxActionsHour  Int            @map("max_actions_hour")
+  price           Float
+  features        Json?
+  createdAt       DateTime       @default(now()) @map("created_at")
+  subscriptions   Subscription[]
+
+  @@map("plans")
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  passwordHash  String         @map("password_hash")
+  name          String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  subscriptions Subscription[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @map("user_id")
+  planId          Int      @map("plan_id")
+  status          String   @default("active") // active, expired, cancelled
+  startsAt        DateTime @default(now()) @map("starts_at")
+  expiresAt       DateTime @map("expires_at")
+  paymentProvider String?  @map("payment_provider")
+  paymentId       String?  @map("payment_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@map("subscriptions")
+}

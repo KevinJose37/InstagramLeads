@@ -120,9 +120,38 @@
     return container;
   }
 
+  const IL_API_URL = 'http://localhost:4000';
+
   function _getPanelHTML() {
     return `
     <div id="il-panel" class="il-panel">
+
+      <!-- ═══ LOGIN SCREEN ═══ -->
+      <div id="il-login-screen" class="il-login-screen">
+        <div class="il-login-logo">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#lg-grad)" stroke-width="1.5"><defs><linearGradient id="lg-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366F1"/><stop offset="100%" stop-color="#06B6D4"/></linearGradient></defs><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="il-login-brand">LeadsGram</span>
+        </div>
+        <p class="il-login-subtitle">Inicia sesión para usar la extensión</p>
+        <div class="il-login-form">
+          <div class="il-form-group">
+            <label class="il-label">Email</label>
+            <input type="email" id="il-login-email" class="il-input" placeholder="tu@email.com" autocomplete="email" />
+          </div>
+          <div class="il-form-group">
+            <label class="il-label">Contraseña</label>
+            <input type="password" id="il-login-password" class="il-input" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <div id="il-login-error" class="il-login-error" style="display:none;"></div>
+          <button id="il-btn-login" class="il-btn il-btn-primary il-btn-full">Iniciar Sesión</button>
+        </div>
+        <div class="il-login-footer">
+          <span class="il-text-tertiary">¿No tienes cuenta? <a href="https://leadsgram.com" target="_blank" class="il-login-link">Adquirir plan</a></span>
+        </div>
+      </div>
+
+      <!-- ═══ MAIN PANEL (hidden until auth) ═══ -->
+      <div id="il-main-panel" style="display:none;">
       <!-- Header -->
       <div id="il-panel-header" class="il-panel-header">
         <div class="il-panel-header-left">
@@ -130,8 +159,8 @@
           <span class="il-panel-title">LeadsGram</span>
         </div>
         <div class="il-panel-header-right">
-          <button id="il-btn-settings-toggle" class="il-header-btn" title="Configuración">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <button id="il-btn-settings-toggle" class="il-header-btn il-header-btn-settings" title="Configuración">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
           <button id="il-btn-minimize" class="il-header-btn" title="Minimizar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
@@ -172,64 +201,71 @@
 
         <!-- ═══ Dashboard ═══ -->
         <div id="il-tab-dashboard" class="il-tab-pane active">
-          <div id="il-profile-card" class="il-profile-card" style="display:none;">
-            <div class="il-profile-card-header">
-              <img id="il-profile-avatar" class="il-avatar" src="" alt="Avatar"/>
-              <div class="il-profile-info">
-                <div class="il-profile-username">
-                  <span id="il-profile-name">—</span>
-                  <span id="il-verified-badge" class="il-badge-verified" style="display:none">✓</span>
-                </div>
-                <span id="il-profile-fullname" class="il-text-secondary">—</span>
-              </div>
+          <!-- Profile Card — Inline single row -->
+          <div id="il-profile-card" class="il-profile-inline" style="display:none;">
+            <img id="il-profile-avatar" class="il-avatar-sm" src="" alt="Avatar"/>
+            <div class="il-profile-inline-info">
+              <span id="il-profile-name" class="il-profile-inline-name">—</span>
+              <span id="il-verified-badge" class="il-badge-verified" style="display:none">✓</span>
             </div>
-            <div class="il-profile-stats">
-              <div class="il-stat"><span id="il-stat-posts" class="il-stat-value">—</span><span class="il-stat-label">Posts</span></div>
-              <div class="il-stat"><span id="il-stat-followers" class="il-stat-value">—</span><span class="il-stat-label">Seguidores</span></div>
-              <div class="il-stat"><span id="il-stat-following" class="il-stat-value">—</span><span class="il-stat-label">Seguidos</span></div>
+            <div class="il-profile-inline-stats">
+              <span><strong id="il-stat-followers">—</strong> Followers</span>
+              <span class="il-profile-inline-sep">|</span>
+              <span><strong id="il-stat-following">—</strong> Following</span>
             </div>
-            <div id="il-profile-bio" class="il-profile-bio" style="display:none;"></div>
+            <!-- Hidden elements for backward compat -->
+            <span id="il-profile-fullname" style="display:none;"></span>
+            <span id="il-stat-posts" style="display:none;"></span>
+            <div id="il-profile-bio" style="display:none;"></div>
           </div>
 
+          <!-- Tools — Horizontal full-width cards (Option B) -->
           <div class="il-section">
-            <div class="il-quick-launch">
-              <button class="il-launch-card" data-campaign="messaging">
-                <span class="il-launch-icon il-icon-indigo">📨</span>
-                <span class="il-launch-name">Centro de Mensajería</span>
-                <span class="il-launch-desc">DMs a Followers/Following</span>
+            <div class="il-tools-list">
+              <button class="il-tool-row" data-campaign="messaging">
+                <span class="il-tool-row-icon il-icon-indigo">📨</span>
+                <div class="il-tool-row-info">
+                  <span class="il-tool-row-name">Centro de Mensajería</span>
+                  <span class="il-tool-row-desc">DMs a Followers/Following</span>
+                </div>
+                <span class="il-tool-row-arrow">→</span>
               </button>
-              <button class="il-launch-card" data-campaign="follow">
-                <span class="il-launch-icon il-icon-cyan">👥</span>
-                <span class="il-launch-name">Seguir / Dejar de seguir</span>
-                <span class="il-launch-desc">Gestionar seguimientos</span>
+              <button class="il-tool-row" data-campaign="follow">
+                <span class="il-tool-row-icon il-icon-cyan">👥</span>
+                <div class="il-tool-row-info">
+                  <span class="il-tool-row-name">Seguir / Dejar de seguir</span>
+                  <span class="il-tool-row-desc">Gestionar seguimientos</span>
+                </div>
+                <span class="il-tool-row-arrow">→</span>
               </button>
-              <button class="il-launch-card" data-campaign="comments">
-                <span class="il-launch-icon il-icon-teal">💬</span>
-                <span class="il-launch-name">Comentarios IA</span>
-                <span class="il-launch-desc">Comentar posts automáticamente</span>
+              <button class="il-tool-row" data-campaign="comments">
+                <span class="il-tool-row-icon il-icon-teal">💬</span>
+                <div class="il-tool-row-info">
+                  <span class="il-tool-row-name">Comentarios IA</span>
+                  <span class="il-tool-row-desc">Comentar posts automáticamente</span>
+                </div>
+                <span class="il-tool-row-arrow">→</span>
               </button>
-              <button class="il-launch-card" data-campaign="likes">
-                <span class="il-launch-icon il-icon-pink">❤️</span>
-                <span class="il-launch-name">Me gusta automático</span>
-                <span class="il-launch-desc">Likear posts de perfiles</span>
+              <button class="il-tool-row" data-campaign="likes">
+                <span class="il-tool-row-icon il-icon-pink">❤️</span>
+                <div class="il-tool-row-info">
+                  <span class="il-tool-row-name">Me gusta automático</span>
+                  <span class="il-tool-row-desc">Likear posts de perfiles</span>
+                </div>
+                <span class="il-tool-row-arrow">→</span>
               </button>
-              <button class="il-launch-card" data-campaign="stories">
-                <span class="il-launch-icon il-icon-purple">📖</span>
-                <span class="il-launch-name">Interacción Historias</span>
-                <span class="il-launch-desc">Like a stories del feed</span>
+              <button class="il-tool-row" data-campaign="stories">
+                <span class="il-tool-row-icon il-icon-purple">📖</span>
+                <div class="il-tool-row-info">
+                  <span class="il-tool-row-name">Interacción Historias</span>
+                  <span class="il-tool-row-desc">Like a stories del feed</span>
+                </div>
+                <span class="il-tool-row-arrow">→</span>
               </button>
             </div>
           </div>
 
-          <div class="il-safety-card">
-            <div class="il-safety-header">
-              <span class="il-safety-icon">🛡️</span>
-              <span class="il-safety-title">Seguridad de Cuenta</span>
-              <span id="il-safety-label" class="il-safety-label">Excelente</span>
-            </div>
-            <div class="il-safety-bar"><div id="il-safety-fill" class="il-safety-fill" style="width:92%"></div></div>
-          </div>
-
+          <!-- RPA Controls (shown when campaign running) -->
           <div id="il-rpa-controls" class="il-section" style="display:none;">
             <div class="il-section-title">⚙️ Motor RPA</div>
             <div class="il-rpa-status">
@@ -243,14 +279,28 @@
             </div>
           </div>
 
-          <div class="il-hero-stats il-hero-stats-compact">
-            <div class="il-hero-stats-title">ESTADÍSTICAS DEL DÍA</div>
-            <div class="il-hero-stats-grid">
-              <div class="il-hero-stat"><span class="il-hero-stat-badge il-badge-primary">⚡</span><span id="il-stat-daily-actions" class="il-hero-stat-value">0/150</span><span class="il-hero-stat-label">Acciones</span></div>
-              <div class="il-hero-stat"><span class="il-hero-stat-badge il-badge-accent">✉️</span><span id="il-stat-daily-dms" class="il-hero-stat-value">0/30</span><span class="il-hero-stat-label">DMs</span></div>
-              <div class="il-hero-stat"><span class="il-hero-stat-badge il-badge-info">📊</span><span id="il-stat-daily-profiles" class="il-hero-stat-value">0</span><span class="il-hero-stat-label">Perfiles</span></div>
+          <!-- Stats — Compact bottom row -->
+          <div class="il-section">
+            <div class="il-section-title">ESTADÍSTICAS DEL DÍA</div>
+            <div class="il-stats-row">
+              <div class="il-stat-mini">
+                <span class="il-stat-mini-badge il-badge-primary">⚡</span>
+                <div class="il-stat-mini-data"><span id="il-stat-daily-actions" class="il-stat-mini-value">0/150</span><span class="il-stat-mini-label">Acciones</span></div>
+              </div>
+              <div class="il-stat-mini">
+                <span class="il-stat-mini-badge il-badge-accent">✉️</span>
+                <div class="il-stat-mini-data"><span id="il-stat-daily-dms" class="il-stat-mini-value">0/30</span><span class="il-stat-mini-label">DMs</span></div>
+              </div>
+              <div class="il-stat-mini">
+                <span class="il-stat-mini-badge il-badge-info">📊</span>
+                <div class="il-stat-mini-data"><span id="il-stat-daily-profiles" class="il-stat-mini-value">0</span><span class="il-stat-mini-label">Perfiles</span></div>
+              </div>
             </div>
           </div>
+
+          <!-- Hidden safety elements for backward compat -->
+          <div id="il-safety-label" style="display:none;">Excelente</div>
+          <div id="il-safety-fill" style="display:none;"></div>
         </div>
 
         <!-- ═══ Campaigns ═══ -->
@@ -316,6 +366,10 @@
                 <div class="il-form-group"><label class="il-label">Tono</label><select id="il-msg-tone" class="il-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
               </div>
               <div class="il-form-group"><label class="il-label">Reglas adicionales</label><input type="text" id="il-msg-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 2 líneas..." /></div>
+            </div>
+            <div class="il-section">
+              <div class="il-section-title">💼 Contexto de Negocio</div>
+              <div class="il-form-group"><label class="il-label">Descripción de tu negocio</label><textarea id="il-set-business-context" class="il-textarea" rows="3" placeholder="Ej: Agencia de marketing digital especializada en redes sociales para pymes..."></textarea></div>
             </div>
             <div class="il-section">
               <div class="il-form-group"><label class="il-label">Máximo de usuarios a contactar</label><input type="number" id="il-msg-max-users" class="il-input" value="50" min="1" max="500" /></div>
@@ -437,44 +491,27 @@
           <span class="il-settings-title">⚙️ Configuración</span>
         </div>
         <div class="il-settings-content">
+
           <div class="il-section">
-            <div class="il-section-title">⏱ Delays (Segundos)</div>
-            <div class="il-form-row">
-              <div class="il-form-group"><label class="il-label">Mínimo</label><input type="number" id="il-set-delay-min" class="il-input" min="1" max="60" /></div>
-              <div class="il-form-group"><label class="il-label">Máximo</label><input type="number" id="il-set-delay-max" class="il-input" min="5" max="120" /></div>
-            </div>
+            <div class="il-section-title">🚦 Límites Diarios <span class="il-badge-pro">🔒 Plan Pro</span></div>
+            <div class="il-form-group"><label class="il-label">Acciones por día</label><input type="number" id="il-set-actions-day" class="il-input il-input-locked" disabled /></div>
+            <div class="il-form-group"><label class="il-label">Acciones por hora</label><input type="number" id="il-set-actions-hour" class="il-input il-input-locked" disabled /></div>
+            <div class="il-form-group"><label class="il-label">DMs por día</label><input type="number" id="il-set-dms-day" class="il-input il-input-locked" disabled /></div>
           </div>
-          <div class="il-section">
-            <div class="il-section-title">🚦 Límites Diarios</div>
-            <div class="il-form-group"><label class="il-label">Acciones por día</label><input type="number" id="il-set-actions-day" class="il-input" min="10" max="500" /></div>
-            <div class="il-form-group"><label class="il-label">Acciones por hora</label><input type="number" id="il-set-actions-hour" class="il-input" min="5" max="60" /></div>
-            <div class="il-form-group"><label class="il-label">DMs por día</label><input type="number" id="il-set-dms-day" class="il-input" min="5" max="100" /></div>
-          </div>
-          <div class="il-section">
-            <div class="il-section-title">💼 Contexto de Negocio</div>
-            <div class="il-form-group"><label class="il-label">Descripción de tu negocio</label><textarea id="il-set-business-context" class="il-textarea" rows="3" placeholder="Ej: Agencia de marketing digital especializada en redes sociales para pymes..."></textarea></div>
-          </div>
+
           <div class="il-section">
             <div class="il-section-title">🎨 Apariencia</div>
             <div class="il-form-group"><label class="il-label">Tema</label><select id="il-set-theme" class="il-input"><option value="dark">Modo Oscuro</option><option value="light">Modo Claro</option></select></div>
           </div>
-          <div class="il-section">
-            <div class="il-section-title">🔧 Nivel de Simulación</div>
-            <div class="il-radio-group">
-              <label class="il-radio"><input type="radio" name="il-sim-level" value="low"> Baja (más rápido, más riesgo)</label>
-              <label class="il-radio"><input type="radio" name="il-sim-level" value="medium"> Media (recomendado)</label>
-              <label class="il-radio"><input type="radio" name="il-sim-level" value="high"> Alta (más lento, más seguro)</label>
-            </div>
-          </div>
-          <button id="il-btn-save-settings" class="il-btn il-btn-primary il-btn-full">💾 Guardar Configuración</button>
-          <div style="margin-top:var(--il-space-lg);"><button id="il-btn-reset-settings" class="il-btn il-btn-ghost il-btn-full">Restablecer valores predeterminados</button></div>
         </div>
       </div>
 
       <!-- Footer -->
       <div class="il-panel-footer">
-        <span class="il-text-tertiary">LeadsGram · Plan: Basic · v${IL_CONSTANTS.META.VERSION}</span>
+        <span class="il-text-tertiary">LeadsGram · <span id="il-plan-label">Plan: —</span> · v${IL_CONSTANTS.META.VERSION}</span>
       </div>
+
+      </div><!-- /il-main-panel -->
     </div>
 
     <!-- Minimized FAB -->
@@ -492,6 +529,124 @@
 
 
   function _attachPanelEvents(root) {
+
+    // ══════════════════════════════════════
+    // AUTH — Login / Session Management
+    // ══════════════════════════════════════
+
+    async function _checkAuth() {
+      const data = await new Promise(r => chrome.storage.local.get(['il_token', 'il_plan', 'il_user'], r));
+      if (data.il_token && data.il_plan) {
+        _showMainPanel(data.il_plan, data.il_user);
+        // Verify license in background
+        _verifyLicense(data.il_token);
+      }
+      // else: login screen stays visible
+    }
+
+    async function _doLogin(email, password) {
+      const errorEl = root.querySelector('#il-login-error');
+      const btn = root.querySelector('#il-btn-login');
+      errorEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+
+      try {
+        const res = await fetch(`${IL_API_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Error de autenticación');
+        }
+
+        // Save auth data
+        await new Promise(r => chrome.storage.local.set({
+          il_token: data.token,
+          il_plan: data.plan,
+          il_user: data.user,
+          il_subscription: data.subscription,
+        }, r));
+
+        // Apply plan limits to settings
+        const settings = await ILStorage.getSettings();
+        settings.actionsPerDay = data.plan.maxActionsDay;
+        settings.actionsPerHour = data.plan.maxActionsHour;
+        settings.dmsPerDay = data.plan.maxDmsDay;
+        await ILStorage.setSettings(settings);
+
+        _showMainPanel(data.plan, data.user);
+        ILLogger.success(`Sesión iniciada — Plan ${data.plan.name}`);
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Sesión';
+      }
+    }
+
+    async function _verifyLicense(token) {
+      try {
+        const res = await fetch(`${IL_API_URL}/api/license/verify`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (!data.valid) {
+          await _doLogout();
+          ILLogger.error('Licencia expirada — inicia sesión de nuevo');
+        }
+      } catch (e) {
+        // API offline — allow cached session to continue
+      }
+    }
+
+    function _showMainPanel(plan, user) {
+      const login = root.querySelector('#il-login-screen');
+      const main = root.querySelector('#il-main-panel');
+      if (login) login.style.display = 'none';
+      if (main) main.style.display = '';
+
+      // Update plan label
+      const planLabel = root.querySelector('#il-plan-label');
+      if (planLabel && plan) planLabel.textContent = `Plan: ${plan.name}`;
+
+      // Update limit fields (read-only display)
+      const actDay = root.querySelector('#il-set-actions-day');
+      const actHour = root.querySelector('#il-set-actions-hour');
+      const dmsDay = root.querySelector('#il-set-dms-day');
+      if (actDay && plan) actDay.value = plan.maxActionsDay;
+      if (actHour && plan) actHour.value = plan.maxActionsHour;
+      if (dmsDay && plan) dmsDay.value = plan.maxDmsDay;
+
+      _refreshDailyStats();
+    }
+
+    async function _doLogout() {
+      await new Promise(r => chrome.storage.local.remove(['il_token', 'il_plan', 'il_user', 'il_subscription'], r));
+      const login = root.querySelector('#il-login-screen');
+      const main = root.querySelector('#il-main-panel');
+      if (login) login.style.display = '';
+      if (main) main.style.display = 'none';
+    }
+
+    // ── Login button ──
+    root.querySelector('#il-btn-login')?.addEventListener('click', () => {
+      const email = root.querySelector('#il-login-email')?.value?.trim();
+      const password = root.querySelector('#il-login-password')?.value;
+      if (email && password) _doLogin(email, password);
+    });
+
+    // ── Enter key on password field ──
+    root.querySelector('#il-login-password')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') root.querySelector('#il-btn-login')?.click();
+    });
+
+    // ── Check stored auth on load ──
+    _checkAuth();
 
     // ── View switching (3 pills + hidden compatibility tabs) ──
     const switchToView = (tabName) => {
@@ -525,8 +680,8 @@
       tab.addEventListener('click', () => switchToView(tab.dataset.tab));
     });
 
-    // ── Quick Launch Cards (Dashboard) → switch to campaigns + open wizard ──
-    root.querySelectorAll('.il-launch-card[data-campaign]').forEach(card => {
+    // ── Tool Row Cards (Dashboard) → switch to campaigns + open wizard ──
+    root.querySelectorAll('.il-tool-row[data-campaign]').forEach(card => {
       card.addEventListener('click', () => {
         switchToView('campaigns');
         const campaign = card.dataset.campaign;
@@ -603,34 +758,18 @@
       await _startStoryInteraction(root);
     });
 
-    // ── Settings Tab ──
-    root.querySelector('#il-btn-save-settings')?.addEventListener('click', async () => {
-      const settings = {
-        delayMin: (parseInt(root.querySelector('#il-set-delay-min')?.value) || 5) * 1000,
-        delayMax: (parseInt(root.querySelector('#il-set-delay-max')?.value) || 30) * 1000,
-        actionsPerDay: parseInt(root.querySelector('#il-set-actions-day')?.value) || 150,
-        actionsPerHour: parseInt(root.querySelector('#il-set-actions-hour')?.value) || 20,
-        dmsPerDay: parseInt(root.querySelector('#il-set-dms-day')?.value) || 30,
-        businessContext: root.querySelector('#il-set-business-context')?.value || '',
-        theme: root.querySelector('#il-set-theme')?.value || 'dark',
-        humanSimLevel: root.querySelector('input[name="il-sim-level"]:checked')?.value || 'medium',
-      };
+    // ── Theme auto-save ──
+    root.querySelector('#il-set-theme')?.addEventListener('change', async (e) => {
+      const theme = e.target.value || 'dark';
+      const settings = await ILStorage.getSettings();
+      settings.theme = theme;
       await ILStorage.setSettings(settings);
-      
-      const themeVal = settings.theme || 'dark';
-      if (themeVal === 'light') {
+      if (theme === 'light') {
         document.querySelector('#il-panel-root')?.classList.add('il-theme-light');
       } else {
         document.querySelector('#il-panel-root')?.classList.remove('il-theme-light');
       }
-      
-      ILLogger.success('Configuración guardada');
-    });
-
-    root.querySelector('#il-btn-reset-settings')?.addEventListener('click', async () => {
-      await ILStorage.set(IL_CONSTANTS.STORAGE.SETTINGS, {});
-      _loadSettings();
-      ILLogger.info('Configuración restablecida a valores predeterminados');
+      ILLogger.success('Tema actualizado');
     });
 
     // ── Logs Tab ──
@@ -711,7 +850,7 @@
 
     const profileCard = document.querySelector('#il-profile-card');
     if (ctx.type === ILContextDetector.TYPES.PROFILE && profileCard) {
-      profileCard.style.display = 'block';
+      profileCard.style.display = 'flex';
       setTimeout(() => {
         const data = ILScraper.scrapeProfile();
         _displayProfileData(data);
@@ -899,15 +1038,11 @@
   async function _loadSettings() {
     const settings = await ILStorage.getSettings();
     const el = (id) => document.querySelector(`#${id}`);
-    const dMinEl = el('il-set-delay-min'); if (dMinEl) dMinEl.value = Math.round(settings.delayMin / 1000);
-    const dMaxEl = el('il-set-delay-max'); if (dMaxEl) dMaxEl.value = Math.round(settings.delayMax / 1000);
     const actEl = el('il-set-actions-day'); if (actEl) actEl.value = settings.actionsPerDay;
     const hourEl = el('il-set-actions-hour'); if (hourEl) hourEl.value = settings.actionsPerHour;
     const dmsEl = el('il-set-dms-day'); if (dmsEl) dmsEl.value = settings.dmsPerDay;
     const bizEl = el('il-set-business-context'); if (bizEl) bizEl.value = settings.businessContext || '';
     const themeEl = el('il-set-theme'); if (themeEl) themeEl.value = settings.theme || 'dark';
-    const simRadio = document.querySelector(`input[name="il-sim-level"][value="${settings.humanSimLevel || 'medium'}"]`);
-    if (simRadio) simRadio.checked = true;
 
     // Apply theme on load
     if (settings.theme === 'light') {
