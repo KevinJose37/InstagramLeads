@@ -128,9 +128,11 @@
         <div class="il-panel-header-left">
           <div class="il-status-dot" id="il-status-dot"></div>
           <span class="il-panel-title">LeadsGram</span>
-          <span class="il-panel-version">v${IL_CONSTANTS.META.VERSION}</span>
         </div>
         <div class="il-panel-header-right">
+          <button id="il-btn-settings-toggle" class="il-header-btn" title="Configuración">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          </button>
           <button id="il-btn-minimize" class="il-header-btn" title="Minimizar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
           </button>
@@ -142,38 +144,33 @@
 
       <!-- Context Bar -->
       <div id="il-context-bar" class="il-context-bar">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
         <span id="il-context-text">Detectando contexto...</span>
       </div>
 
-      <!-- Tabs -->
-      <div class="il-tabs">
-        <button class="il-tab active" data-tab="dashboard">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <!-- Navigation Pills -->
+      <div class="il-nav">
+        <button class="il-nav-pill active" data-tab="dashboard">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
           Panel
         </button>
-        <button class="il-tab" data-tab="messaging">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          Mensajería
+        <button class="il-nav-pill" data-tab="campaigns">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Campañas
         </button>
-        <button class="il-tab" data-tab="actions">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          Acciones
+        <button class="il-nav-pill" data-tab="logs">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+          Actividad
         </button>
-        <button class="il-tab" data-tab="settings">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          Config
-        </button>
-        <button class="il-tab" data-tab="logs">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
-          Logs
-        </button>
+        <!-- Hidden compatibility tabs for resume functions -->
+        <button class="il-tab" data-tab="actions" style="display:none !important;"></button>
+        <button class="il-tab" data-tab="messaging" style="display:none !important;"></button>
       </div>
 
       <!-- Tab Content -->
       <div class="il-tab-content">
 
-        <!-- ═══ Dashboard Tab ═══ -->
+        <!-- ═══ Dashboard ═══ -->
         <div id="il-tab-dashboard" class="il-tab-pane active">
           <div id="il-profile-card" class="il-profile-card" style="display:none;">
             <div class="il-profile-card-header">
@@ -187,52 +184,50 @@
               </div>
             </div>
             <div class="il-profile-stats">
-              <div class="il-stat"><span id="il-stat-posts" class="il-stat-value">—</span><span class="il-stat-label">Publicaciones</span></div>
+              <div class="il-stat"><span id="il-stat-posts" class="il-stat-value">—</span><span class="il-stat-label">Posts</span></div>
               <div class="il-stat"><span id="il-stat-followers" class="il-stat-value">—</span><span class="il-stat-label">Seguidores</span></div>
               <div class="il-stat"><span id="il-stat-following" class="il-stat-value">—</span><span class="il-stat-label">Seguidos</span></div>
             </div>
-            <div id="il-profile-bio" class="il-profile-bio"></div>
+            <div id="il-profile-bio" class="il-profile-bio" style="display:none;"></div>
           </div>
 
           <div class="il-section">
-            <div class="il-section-title">🛠 Herramientas</div>
-            <div class="il-tools-grid">
-              <button class="il-tool-card" data-navigate-tab="messaging">
-                <div class="il-tool-icon">📨</div>
-                <div class="il-tool-info"><span class="il-tool-name">Centro de Mensajería</span><span class="il-tool-desc">DMs a Followers/Following</span></div>
+            <div class="il-quick-launch">
+              <button class="il-launch-card" data-campaign="messaging">
+                <span class="il-launch-icon il-icon-indigo">📨</span>
+                <span class="il-launch-name">Centro de Mensajería</span>
+                <span class="il-launch-desc">DMs a Followers/Following</span>
               </button>
-              <button class="il-tool-card" data-navigate-tab="actions">
-                <div class="il-tool-icon">👥</div>
-                <div class="il-tool-info"><span class="il-tool-name">Seguir / Dejar de seguir</span><span class="il-tool-desc">Gestionar seguimientos</span></div>
+              <button class="il-launch-card" data-campaign="follow">
+                <span class="il-launch-icon il-icon-cyan">👥</span>
+                <span class="il-launch-name">Seguir / Dejar de seguir</span>
+                <span class="il-launch-desc">Gestionar seguimientos</span>
               </button>
-              <button class="il-tool-card" data-navigate-tab="actions" data-scroll-to="il-section-comments">
-                <div class="il-tool-icon">💬</div>
-                <div class="il-tool-info"><span class="il-tool-name">Comentarios IA</span><span class="il-tool-desc">Comentar posts automáticamente</span></div>
+              <button class="il-launch-card" data-campaign="comments">
+                <span class="il-launch-icon il-icon-teal">💬</span>
+                <span class="il-launch-name">Comentarios IA</span>
+                <span class="il-launch-desc">Comentar posts automáticamente</span>
               </button>
-              <button class="il-tool-card" data-navigate-tab="actions" data-scroll-to="il-section-autolike">
-                <div class="il-tool-icon">❤️</div>
-                <div class="il-tool-info"><span class="il-tool-name">Me gusta automático</span><span class="il-tool-desc">Likear posts de perfiles</span></div>
+              <button class="il-launch-card" data-campaign="likes">
+                <span class="il-launch-icon il-icon-pink">❤️</span>
+                <span class="il-launch-name">Me gusta automático</span>
+                <span class="il-launch-desc">Likear posts de perfiles</span>
               </button>
-              <button class="il-tool-card" data-navigate-tab="actions" data-scroll-to="il-section-stories">
-                <div class="il-tool-icon">📖</div>
-                <div class="il-tool-info"><span class="il-tool-name">Interacción Historias</span><span class="il-tool-desc">Like a stories del feed</span></div>
+              <button class="il-launch-card" data-campaign="stories">
+                <span class="il-launch-icon il-icon-purple">📖</span>
+                <span class="il-launch-name">Interacción Historias</span>
+                <span class="il-launch-desc">Like a stories del feed</span>
               </button>
-              <!-- [DISABLED] Close Friends tool card
-              <button class="il-tool-card" data-navigate-tab="actions" data-scroll-to="il-section-closefriends">
-                <div class="il-tool-icon">⭐</div>
-                <div class="il-tool-info"><span class="il-tool-name">Close Friends</span><span class="il-tool-desc">Agregar a mejores amigos</span></div>
-              </button>
-              -->
             </div>
           </div>
 
-          <div class="il-section">
-            <div class="il-section-title">📊 Estadísticas del Día</div>
-            <div class="il-daily-stats">
-              <div class="il-daily-stat"><span class="il-daily-stat-icon">⚡</span><div class="il-daily-stat-info"><span id="il-stat-daily-actions" class="il-daily-stat-value">0/150</span><span class="il-daily-stat-label">Acciones</span></div></div>
-              <div class="il-daily-stat"><span class="il-daily-stat-icon">✉️</span><div class="il-daily-stat-info"><span id="il-stat-daily-dms" class="il-daily-stat-value">0/30</span><span class="il-daily-stat-label">DMs</span></div></div>
-              <div class="il-daily-stat"><span class="il-daily-stat-icon">📊</span><div class="il-daily-stat-info"><span id="il-stat-daily-profiles" class="il-daily-stat-value">0</span><span class="il-daily-stat-label">Perfiles</span></div></div>
+          <div class="il-safety-card">
+            <div class="il-safety-header">
+              <span class="il-safety-icon">🛡️</span>
+              <span class="il-safety-title">Seguridad de Cuenta</span>
+              <span id="il-safety-label" class="il-safety-label">Excelente</span>
             </div>
+            <div class="il-safety-bar"><div id="il-safety-fill" class="il-safety-fill" style="width:92%"></div></div>
           </div>
 
           <div id="il-rpa-controls" class="il-section" style="display:none;">
@@ -247,272 +242,176 @@
               <button id="il-btn-rpa-stop" class="il-btn il-btn-danger" disabled>⏹ Detener</button>
             </div>
           </div>
+
+          <div class="il-hero-stats il-hero-stats-compact">
+            <div class="il-hero-stats-title">ESTADÍSTICAS DEL DÍA</div>
+            <div class="il-hero-stats-grid">
+              <div class="il-hero-stat"><span class="il-hero-stat-badge il-badge-primary">⚡</span><span id="il-stat-daily-actions" class="il-hero-stat-value">0/150</span><span class="il-hero-stat-label">Acciones</span></div>
+              <div class="il-hero-stat"><span class="il-hero-stat-badge il-badge-accent">✉️</span><span id="il-stat-daily-dms" class="il-hero-stat-value">0/30</span><span class="il-hero-stat-label">DMs</span></div>
+              <div class="il-hero-stat"><span class="il-hero-stat-badge il-badge-info">📊</span><span id="il-stat-daily-profiles" class="il-hero-stat-value">0</span><span class="il-hero-stat-label">Perfiles</span></div>
+            </div>
+          </div>
         </div>
 
-        <!-- ═══ Messaging Tab ═══ -->
-        <div id="il-tab-messaging" class="il-tab-pane">
-          <div class="il-section">
-            <div class="il-section-title">📍 Cuenta Actual</div>
-            <div class="il-current-account-card">
-              <div class="il-current-account-dot"></div>
-              <span id="il-msg-account-name">Detectando cuenta...</span>
-            </div>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">🎯 Destinatarios</div>
-            <div class="il-target-selector">
-              <label class="il-radio-card">
-                <input type="radio" name="il-msg-target" value="followers" checked>
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div>
-              </label>
-              <label class="il-radio-card">
-                <input type="radio" name="il-msg-target" value="following">
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div>
-              </label>
-            </div>
-            <p class="il-text-secondary" style="margin-top:6px;font-size:10px;">La lista se extraerá automáticamente al iniciar el envío.</p>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">✉️ Configuración del Mensaje</div>
-            <div class="il-form-group">
-              <label class="il-label">Mensaje base</label>
-              <textarea id="il-msg-base" class="il-textarea" rows="4" placeholder="Escribe el mensaje base. Ej: Hola, vi tu perfil y me interesa tu contenido..."></textarea>
-            </div>
-            <div class="il-form-row">
-              <div class="il-form-group">
-                <label class="il-label">Variaciones</label>
-                <input type="number" id="il-msg-variations" class="il-input" value="20" min="1" max="100" />
-              </div>
-              <div class="il-form-group">
-                <label class="il-label">Tono</label>
-                <select id="il-msg-tone" class="il-select">
-                  <option value="profesional">Profesional</option>
-                  <option value="casual">Casual</option>
-                  <option value="amigable" selected>Amigable</option>
-                  <option value="directo">Directo</option>
-                  <option value="entusiasta">Entusiasta</option>
-                </select>
-              </div>
-            </div>
-            <div class="il-form-group">
-              <label class="il-label">Reglas adicionales</label>
-              <input type="text" id="il-msg-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 2 líneas..." />
-            </div>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">🚀 Envío</div>
-            <div class="il-form-group">
-              <label class="il-label">Máximo de usuarios a contactar</label>
-              <input type="number" id="il-msg-max-users" class="il-input" value="50" min="1" max="500" />
-            </div>
-            <button id="il-btn-start-messaging" class="il-btn il-btn-primary il-btn-full" style="margin-top:var(--il-space-sm);">
-              🚀 Iniciar Envío Masivo
+        <!-- ═══ Campaigns ═══ -->
+        <div id="il-tab-campaigns" class="il-tab-pane">
+          <!-- Campaign Selector -->
+          <div id="il-campaign-selector" class="il-campaign-selector">
+            <button class="il-campaign-card" data-campaign="messaging">
+              <span class="il-campaign-card-icon">📨</span>
+              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Envío de DMs</span><span class="il-campaign-card-desc">Mensajes masivos personalizados con IA</span></div>
+              <span class="il-campaign-card-arrow">→</span>
             </button>
+            <button class="il-campaign-card" data-campaign="follow">
+              <span class="il-campaign-card-icon">👥</span>
+              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Seguir / Dejar de seguir</span><span class="il-campaign-card-desc">Gestionar seguimientos masivos</span></div>
+              <span class="il-campaign-card-arrow">→</span>
+            </button>
+            <button class="il-campaign-card" data-campaign="comments">
+              <span class="il-campaign-card-icon">💬</span>
+              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Comentarios IA</span><span class="il-campaign-card-desc">Comentar posts automáticamente</span></div>
+              <span class="il-campaign-card-arrow">→</span>
+            </button>
+            <button class="il-campaign-card" data-campaign="likes">
+              <span class="il-campaign-card-icon">❤️</span>
+              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Me gusta automático</span><span class="il-campaign-card-desc">Likear posts de perfiles</span></div>
+              <span class="il-campaign-card-arrow">→</span>
+            </button>
+            <button class="il-campaign-card" data-campaign="stories">
+              <span class="il-campaign-card-icon">📖</span>
+              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Interacción con Historias</span><span class="il-campaign-card-desc">Like automático a stories</span></div>
+              <span class="il-campaign-card-arrow">→</span>
+            </button>
+          </div>
+
+          <!-- Wizard: Messaging -->
+          <div id="il-wizard-messaging" class="il-wizard" style="display:none;">
+            <div class="il-wizard-header">
+              <button class="il-wizard-back" data-wizard-close>← Volver</button>
+              <span class="il-wizard-title">📨 Envío de DMs</span>
+            </div>
+            <div class="il-section">
+              <div class="il-section-title">📍 Cuenta Actual</div>
+              <div class="il-current-account-card">
+                <div class="il-current-account-dot"></div>
+                <span id="il-msg-account-name">Detectando cuenta...</span>
+              </div>
+            </div>
+            <div class="il-section">
+              <div class="il-section-title">🎯 Destinatarios</div>
+              <div class="il-target-selector">
+                <label class="il-radio-card"><input type="radio" name="il-msg-target" value="followers" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div></label>
+                <label class="il-radio-card"><input type="radio" name="il-msg-target" value="following"><div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div></label>
+              </div>
+              <p class="il-text-secondary" style="margin-top:6px;font-size:10px;">La lista se extraerá automáticamente al iniciar el envío.</p>
+            </div>
+            <div class="il-section">
+              <div class="il-section-title">✉️ Configuración del Mensaje</div>
+              <div class="il-form-group">
+                <label class="il-label">Mensaje base</label>
+                <textarea id="il-msg-base" class="il-textarea" rows="4" placeholder="Escribe el mensaje base. Ej: Hola, vi tu perfil y me interesa tu contenido..."></textarea>
+              </div>
+              <div class="il-form-row">
+                <div class="il-form-group"><label class="il-label">Variaciones</label><input type="number" id="il-msg-variations" class="il-input" value="20" min="1" max="100" /></div>
+                <div class="il-form-group"><label class="il-label">Tono</label><select id="il-msg-tone" class="il-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
+              </div>
+              <div class="il-form-group"><label class="il-label">Reglas adicionales</label><input type="text" id="il-msg-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 2 líneas..." /></div>
+            </div>
+            <div class="il-section">
+              <div class="il-form-group"><label class="il-label">Máximo de usuarios a contactar</label><input type="number" id="il-msg-max-users" class="il-input" value="50" min="1" max="500" /></div>
+              <button id="il-btn-start-messaging" class="il-btn il-btn-primary il-btn-full">🚀 Iniciar Envío Masivo</button>
+            </div>
+          </div>
+
+          <!-- Wizard: Follow/Unfollow -->
+          <div id="il-wizard-follow" class="il-wizard" style="display:none;">
+            <div class="il-wizard-header">
+              <button class="il-wizard-back" data-wizard-close>← Volver</button>
+              <span class="il-wizard-title">👥 Seguir / Dejar de seguir</span>
+            </div>
+            <div class="il-target-selector">
+              <label class="il-radio-card"><input type="radio" name="il-action-type" value="follow" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">➕</span><span class="il-radio-card-label">Seguir</span></div></label>
+              <label class="il-radio-card"><input type="radio" name="il-action-type" value="unfollow"><div class="il-radio-card-content"><span class="il-radio-card-icon">➖</span><span class="il-radio-card-label">Dejar de seguir</span></div></label>
+            </div>
+            <p class="il-text-secondary" style="margin-top:6px;font-size:10px;">Se extraerá la lista automáticamente al iniciar la acción.</p>
+            <div class="il-form-group" style="margin-top:var(--il-space-md);"><label class="il-label">Máximo de acciones</label><input type="number" id="il-action-max" class="il-input" value="30" min="1" max="200" /></div>
+            <button id="il-btn-start-follow-action" class="il-btn il-btn-primary il-btn-full">🚀 Iniciar Acción</button>
+          </div>
+
+          <!-- Wizard: Comments -->
+          <div id="il-wizard-comments" class="il-wizard" style="display:none;" >
+            <div class="il-wizard-header">
+              <button class="il-wizard-back" data-wizard-close>← Volver</button>
+              <span class="il-wizard-title">💬 Comentarios IA</span>
+            </div>
+            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a los perfiles de tus followers/following, lee su última publicación y comenta automáticamente con IA.</p>
+            <div class="il-target-selector">
+              <label class="il-radio-card"><input type="radio" name="il-comment-target" value="followers" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div></label>
+              <label class="il-radio-card"><input type="radio" name="il-comment-target" value="following"><div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div></label>
+            </div>
+            <div class="il-form-row" style="margin-top:var(--il-space-md);">
+              <div class="il-form-group"><label class="il-label">Tono</label><select id="il-comment-tone" class="il-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
+              <div class="il-form-group"><label class="il-label">Máximo usuarios</label><input type="number" id="il-comment-max" class="il-input" value="20" min="1" max="200" /></div>
+            </div>
+            <div class="il-form-group"><label class="il-label">Reglas adicionales</label><input type="text" id="il-comment-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 10 palabras..." /></div>
+            <button id="il-btn-start-comments" class="il-btn il-btn-primary il-btn-full">💬 Iniciar Comentarios</button>
+          </div>
+
+          <!-- Wizard: Likes -->
+          <div id="il-wizard-likes" class="il-wizard" style="display:none;">
+            <div class="il-wizard-header">
+              <button class="il-wizard-back" data-wizard-close>← Volver</button>
+              <span class="il-wizard-title">❤️ Me gusta automático</span>
+            </div>
+            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a perfiles de tus followers/following y da like a sus publicaciones.</p>
+            <div class="il-target-selector">
+              <label class="il-radio-card"><input type="radio" name="il-like-target" value="followers" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div></label>
+              <label class="il-radio-card"><input type="radio" name="il-like-target" value="following"><div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div></label>
+            </div>
+            <div class="il-form-row" style="margin-top:var(--il-space-md);">
+              <div class="il-form-group"><label class="il-label">Posts por perfil</label><input type="number" id="il-like-posts-per-user" class="il-input" value="3" min="1" max="10" /></div>
+              <div class="il-form-group"><label class="il-label">Máximo usuarios</label><input type="number" id="il-like-max" class="il-input" value="20" min="1" max="200" /></div>
+            </div>
+            <button id="il-btn-start-likes" class="il-btn il-btn-primary il-btn-full">❤️ Iniciar Likes</button>
+          </div>
+
+          <!-- Wizard: Stories -->
+          <div id="il-wizard-stories" class="il-wizard" style="display:none;">
+            <div class="il-wizard-header">
+              <button class="il-wizard-back" data-wizard-close>← Volver</button>
+              <span class="il-wizard-title">📖 Interacción con Historias</span>
+            </div>
+            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Va al inicio de Instagram, abre historias y les da like automáticamente.</p>
+            <div class="il-form-group"><label class="il-label">Máximo de historias</label><input type="number" id="il-story-max" class="il-input" value="10" min="1" max="50" /></div>
+            <button id="il-btn-start-stories" class="il-btn il-btn-primary il-btn-full">📖 Iniciar Historias</button>
+          </div>
+
+          <!-- Progress section (always at campaigns root, visible when active) -->
+          <div class="il-campaign-progress">
             <div id="il-msg-progress-container" class="il-progress-container" style="display:none;">
               <div class="il-progress-bar"><div id="il-msg-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
               <span id="il-msg-progress-text" class="il-text-secondary">0 / 0</span>
             </div>
-          </div>
-        </div>
-
-        <!-- ═══ Actions Tab ═══ -->
-        <div id="il-tab-actions" class="il-tab-pane">
-          <div class="il-section">
-            <div class="il-section-title">👥 Seguir / Dejar de seguir</div>
-            <div class="il-target-selector">
-              <label class="il-radio-card">
-                <input type="radio" name="il-action-type" value="follow" checked>
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">➕</span><span class="il-radio-card-label">Seguir</span></div>
-              </label>
-              <label class="il-radio-card">
-                <input type="radio" name="il-action-type" value="unfollow">
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">➖</span><span class="il-radio-card-label">Dejar de seguir</span></div>
-              </label>
-            </div>
-            <p class="il-text-secondary" style="margin-top:6px;font-size:10px;">Se extraerá la lista automáticamente al iniciar la acción.</p>
-            <div class="il-form-group" style="margin-top:var(--il-space-sm);">
-              <label class="il-label">Máximo de acciones</label>
-              <input type="number" id="il-action-max" class="il-input" value="30" min="1" max="200" />
-            </div>
-            <button id="il-btn-start-follow-action" class="il-btn il-btn-primary il-btn-full" style="margin-top:var(--il-space-sm);">
-              🚀 Iniciar Acción
-            </button>
             <div id="il-action-progress-container" class="il-progress-container" style="display:none;">
               <div class="il-progress-bar"><div id="il-action-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
               <span id="il-action-progress-text" class="il-text-secondary">0 / 0</span>
             </div>
-          </div>
-
-          <div class="il-section" id="il-section-comments">
-            <div class="il-section-title">💬 Comentarios IA</div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a los perfiles de tus followers/following, lee su última publicación y comenta automáticamente con IA.</p>
-            <div class="il-target-selector">
-              <label class="il-radio-card">
-                <input type="radio" name="il-comment-target" value="followers" checked>
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div>
-              </label>
-              <label class="il-radio-card">
-                <input type="radio" name="il-comment-target" value="following">
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div>
-              </label>
-            </div>
-            <div class="il-form-row" style="margin-top:var(--il-space-sm);">
-              <div class="il-form-group">
-                <label class="il-label">Tono</label>
-                <select id="il-comment-tone" class="il-select">
-                  <option value="profesional">Profesional</option>
-                  <option value="casual">Casual</option>
-                  <option value="amigable" selected>Amigable</option>
-                  <option value="directo">Directo</option>
-                  <option value="entusiasta">Entusiasta</option>
-                </select>
-              </div>
-              <div class="il-form-group">
-                <label class="il-label">Máximo usuarios</label>
-                <input type="number" id="il-comment-max" class="il-input" value="20" min="1" max="200" />
-              </div>
-            </div>
-            <div class="il-form-group">
-              <label class="il-label">Reglas adicionales</label>
-              <input type="text" id="il-comment-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 10 palabras..." />
-            </div>
-            <button id="il-btn-start-comments" class="il-btn il-btn-primary il-btn-full" style="margin-top:var(--il-space-sm);">
-              💬 Iniciar Comentarios
-            </button>
             <div id="il-comment-progress-container" class="il-progress-container" style="display:none;">
               <div class="il-progress-bar"><div id="il-comment-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
               <span id="il-comment-progress-text" class="il-text-secondary">0 / 0</span>
             </div>
-          </div>
-
-          <div class="il-section" id="il-section-autolike">
-            <div class="il-section-title">❤️ Me gusta automático</div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a perfiles de tus followers/following y da like a sus publicaciones.</p>
-            <div class="il-target-selector">
-              <label class="il-radio-card">
-                <input type="radio" name="il-like-target" value="followers" checked>
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div>
-              </label>
-              <label class="il-radio-card">
-                <input type="radio" name="il-like-target" value="following">
-                <div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div>
-              </label>
-            </div>
-            <div class="il-form-row" style="margin-top:var(--il-space-sm);">
-              <div class="il-form-group">
-                <label class="il-label">Posts por perfil</label>
-                <input type="number" id="il-like-posts-per-user" class="il-input" value="3" min="1" max="10" />
-              </div>
-              <div class="il-form-group">
-                <label class="il-label">Máximo usuarios</label>
-                <input type="number" id="il-like-max" class="il-input" value="20" min="1" max="200" />
-              </div>
-            </div>
-            <button id="il-btn-start-likes" class="il-btn il-btn-primary il-btn-full" style="margin-top:var(--il-space-sm);">
-              ❤️ Iniciar Likes
-            </button>
             <div id="il-like-progress-container" class="il-progress-container" style="display:none;">
               <div class="il-progress-bar"><div id="il-like-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
               <span id="il-like-progress-text" class="il-text-secondary">0 / 0</span>
             </div>
-          </div>
-
-          <div class="il-section" id="il-section-stories">
-            <div class="il-section-title">📖 Interacción con Historias</div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Va al inicio de Instagram, abre historias y les da like automáticamente.</p>
-            <div class="il-form-group">
-              <label class="il-label">Máximo de historias</label>
-              <input type="number" id="il-story-max" class="il-input" value="10" min="1" max="50" />
-            </div>
-            <button id="il-btn-start-stories" class="il-btn il-btn-primary il-btn-full" style="margin-top:var(--il-space-sm);">
-              📖 Iniciar Historias
-            </button>
             <div id="il-story-progress-container" class="il-progress-container" style="display:none;">
               <div class="il-progress-bar"><div id="il-story-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
               <span id="il-story-progress-text" class="il-text-secondary">0 / 0</span>
             </div>
           </div>
-
-          <!-- [DISABLED] Close Friends section
-          <div class="il-section" id="il-section-closefriends">
-            <div class="il-section-title">⭐ Close Friends</div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Agrega tus followers a la lista de mejores amigos. Si ya están, los omite automáticamente.</p>
-            <div class="il-form-group">
-              <label class="il-label">Máximo usuarios</label>
-              <input type="number" id="il-cf-max" class="il-input" value="30" min="1" max="200" />
-            </div>
-            <button id="il-btn-start-closefriends" class="il-btn il-btn-primary il-btn-full" style="margin-top:var(--il-space-sm);">
-              ⭐ Iniciar Close Friends
-            </button>
-            <div id="il-cf-progress-container" class="il-progress-container" style="display:none;">
-              <div class="il-progress-bar"><div id="il-cf-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-cf-progress-text" class="il-text-secondary">0 / 0</span>
-            </div>
-          </div>
-          -->
         </div>
 
-        <!-- ═══ Settings Tab ═══ -->
-        <div id="il-tab-settings" class="il-tab-pane">
-          <div class="il-section">
-            <div class="il-section-title">⏱ Delays (Segundos)</div>
-            <div class="il-form-row">
-              <div class="il-form-group">
-                <label class="il-label">Mínimo</label>
-                <input type="number" id="il-set-delay-min" class="il-input" min="1" max="60" />
-              </div>
-              <div class="il-form-group">
-                <label class="il-label">Máximo</label>
-                <input type="number" id="il-set-delay-max" class="il-input" min="5" max="120" />
-              </div>
-            </div>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">🚦 Límites Diarios</div>
-            <div class="il-form-group"><label class="il-label">Acciones por día</label><input type="number" id="il-set-actions-day" class="il-input" min="10" max="500" /></div>
-            <div class="il-form-group"><label class="il-label">Acciones por hora</label><input type="number" id="il-set-actions-hour" class="il-input" min="5" max="60" /></div>
-            <div class="il-form-group"><label class="il-label">DMs por día</label><input type="number" id="il-set-dms-day" class="il-input" min="5" max="100" /></div>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">💼 Contexto de Negocio</div>
-            <div class="il-form-group">
-              <label class="il-label">Descripción de tu negocio (para personalizar mensajes)</label>
-              <textarea id="il-set-business-context" class="il-textarea" rows="3" placeholder="Ej: Agencia de marketing digital especializada en redes sociales para pymes..."></textarea>
-            </div>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">🎨 Apariencia</div>
-            <div class="il-form-group">
-              <label class="il-label">Tema de la interfaz</label>
-              <select id="il-set-theme" class="il-input">
-                <option value="dark">Modo Oscuro</option>
-                <option value="light">Modo Claro</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="il-section">
-            <div class="il-section-title">🔧 Nivel de Simulación</div>
-            <div class="il-radio-group">
-              <label class="il-radio"><input type="radio" name="il-sim-level" value="low"> Baja (más rápido, más riesgo)</label>
-              <label class="il-radio"><input type="radio" name="il-sim-level" value="medium"> Media (recomendado)</label>
-              <label class="il-radio"><input type="radio" name="il-sim-level" value="high"> Alta (más lento, más seguro)</label>
-            </div>
-          </div>
-
-          <button id="il-btn-save-settings" class="il-btn il-btn-primary il-btn-full">💾 Guardar Configuración</button>
-          <div class="il-section" style="margin-top: var(--il-space-lg);">
-            <button id="il-btn-reset-settings" class="il-btn il-btn-ghost il-btn-full">Restablecer valores predeterminados</button>
-          </div>
-        </div>
-
-        <!-- ═══ Logs Tab ═══ -->
+        <!-- ═══ Activity (Logs) ═══ -->
         <div id="il-tab-logs" class="il-tab-pane">
           <div class="il-logs-header">
             <div class="il-logs-filters">
@@ -529,50 +428,124 @@
 
       </div>
 
+      <!-- Settings Overlay -->
+      <div id="il-settings-overlay" class="il-settings-overlay" style="display:none;">
+        <div class="il-settings-header">
+          <button id="il-btn-settings-close" class="il-wizard-back" title="Volver">
+            ← Volver
+          </button>
+          <span class="il-settings-title">⚙️ Configuración</span>
+        </div>
+        <div class="il-settings-content">
+          <div class="il-section">
+            <div class="il-section-title">⏱ Delays (Segundos)</div>
+            <div class="il-form-row">
+              <div class="il-form-group"><label class="il-label">Mínimo</label><input type="number" id="il-set-delay-min" class="il-input" min="1" max="60" /></div>
+              <div class="il-form-group"><label class="il-label">Máximo</label><input type="number" id="il-set-delay-max" class="il-input" min="5" max="120" /></div>
+            </div>
+          </div>
+          <div class="il-section">
+            <div class="il-section-title">🚦 Límites Diarios</div>
+            <div class="il-form-group"><label class="il-label">Acciones por día</label><input type="number" id="il-set-actions-day" class="il-input" min="10" max="500" /></div>
+            <div class="il-form-group"><label class="il-label">Acciones por hora</label><input type="number" id="il-set-actions-hour" class="il-input" min="5" max="60" /></div>
+            <div class="il-form-group"><label class="il-label">DMs por día</label><input type="number" id="il-set-dms-day" class="il-input" min="5" max="100" /></div>
+          </div>
+          <div class="il-section">
+            <div class="il-section-title">💼 Contexto de Negocio</div>
+            <div class="il-form-group"><label class="il-label">Descripción de tu negocio</label><textarea id="il-set-business-context" class="il-textarea" rows="3" placeholder="Ej: Agencia de marketing digital especializada en redes sociales para pymes..."></textarea></div>
+          </div>
+          <div class="il-section">
+            <div class="il-section-title">🎨 Apariencia</div>
+            <div class="il-form-group"><label class="il-label">Tema</label><select id="il-set-theme" class="il-input"><option value="dark">Modo Oscuro</option><option value="light">Modo Claro</option></select></div>
+          </div>
+          <div class="il-section">
+            <div class="il-section-title">🔧 Nivel de Simulación</div>
+            <div class="il-radio-group">
+              <label class="il-radio"><input type="radio" name="il-sim-level" value="low"> Baja (más rápido, más riesgo)</label>
+              <label class="il-radio"><input type="radio" name="il-sim-level" value="medium"> Media (recomendado)</label>
+              <label class="il-radio"><input type="radio" name="il-sim-level" value="high"> Alta (más lento, más seguro)</label>
+            </div>
+          </div>
+          <button id="il-btn-save-settings" class="il-btn il-btn-primary il-btn-full">💾 Guardar Configuración</button>
+          <div style="margin-top:var(--il-space-lg);"><button id="il-btn-reset-settings" class="il-btn il-btn-ghost il-btn-full">Restablecer valores predeterminados</button></div>
+        </div>
+      </div>
+
       <!-- Footer -->
       <div class="il-panel-footer">
-        <span class="il-text-tertiary">LeadsGram - Plan: Basic</span>
+        <span class="il-text-tertiary">LeadsGram · Plan: Basic · v${IL_CONSTANTS.META.VERSION}</span>
       </div>
     </div>
 
     <!-- Minimized FAB -->
     <button id="il-fab" class="il-fab" style="display:none;" title="Abrir LeadsGram">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     </button>
     `;
   }
+
+
 
   // ══════════════════════════════════════
   // Panel Event Handlers
   // ══════════════════════════════════════
 
+
   function _attachPanelEvents(root) {
 
-    // ── Tab switching ──
-    root.querySelectorAll('.il-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        root.querySelectorAll('.il-tab').forEach(t => t.classList.remove('active'));
-        root.querySelectorAll('.il-tab-pane').forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        const pane = root.querySelector(`#il-tab-${tab.dataset.tab}`);
-        if (pane) pane.classList.add('active');
+    // ── View switching (3 pills + hidden compatibility tabs) ──
+    const switchToView = (tabName) => {
+      const viewMap = { 'dashboard': 'dashboard', 'campaigns': 'campaigns', 'messaging': 'campaigns', 'actions': 'campaigns', 'logs': 'logs' };
+      const targetView = viewMap[tabName] || tabName;
+
+      root.querySelectorAll('.il-nav-pill').forEach(p => p.classList.remove('active'));
+      root.querySelectorAll('.il-tab-pane').forEach(p => p.classList.remove('active'));
+
+      const pill = root.querySelector(`.il-nav-pill[data-tab="${targetView}"]`);
+      if (pill) pill.classList.add('active');
+
+      const pane = root.querySelector(`#il-tab-${targetView}`);
+      if (pane) pane.classList.add('active');
+
+      // Auto-show wizards with active progress when switching to campaigns
+      if (targetView === 'campaigns') {
+        root.querySelectorAll('.il-wizard').forEach(w => {
+          const hasProgress = w.querySelector('[id$="-progress-container"]');
+          // Show wizard if it was already open (don't auto-close on tab switch)
+        });
+      }
+    };
+
+    root.querySelectorAll('.il-nav-pill').forEach(pill => {
+      pill.addEventListener('click', () => switchToView(pill.dataset.tab));
+    });
+
+    // Hidden compatibility tabs (used by resume functions)
+    root.querySelectorAll('.il-tab[data-tab]').forEach(tab => {
+      tab.addEventListener('click', () => switchToView(tab.dataset.tab));
+    });
+
+    // ── Quick Launch Cards (Dashboard) → switch to campaigns + open wizard ──
+    root.querySelectorAll('.il-launch-card[data-campaign]').forEach(card => {
+      card.addEventListener('click', () => {
+        switchToView('campaigns');
+        const campaign = card.dataset.campaign;
+        _openWizard(root, campaign);
       });
     });
 
-    // ── Tool cards → navigate to tab (optionally scroll to section) ──
-    root.querySelectorAll('.il-tool-card[data-navigate-tab]').forEach(card => {
+    // ── Campaign Cards (Campaigns tab) → open wizard ──
+    root.querySelectorAll('.il-campaign-card[data-campaign]').forEach(card => {
       card.addEventListener('click', () => {
-        const tabName = card.dataset.navigateTab;
-        const tab = root.querySelector(`.il-tab[data-tab="${tabName}"]`);
-        if (tab) tab.click();
-        // Scroll to specific section if data-scroll-to is set
-        const scrollTo = card.dataset.scrollTo;
-        if (scrollTo) {
-          setTimeout(() => {
-            const section = root.querySelector(`#${scrollTo}`);
-            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 100);
-        }
+        const campaign = card.dataset.campaign;
+        _openWizard(root, campaign);
+      });
+    });
+
+    // ── Wizard back buttons ──
+    root.querySelectorAll('[data-wizard-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        _closeAllWizards(root);
       });
     });
 
@@ -588,6 +561,16 @@
     root.querySelector('#il-fab')?.addEventListener('click', () => {
       root.querySelector('#il-panel').style.display = 'flex';
       root.querySelector('#il-fab').style.display = 'none';
+    });
+
+    // ── Settings Overlay ──
+    root.querySelector('#il-btn-settings-toggle')?.addEventListener('click', () => {
+      const overlay = root.querySelector('#il-settings-overlay');
+      if (overlay) overlay.style.display = 'flex';
+    });
+    root.querySelector('#il-btn-settings-close')?.addEventListener('click', () => {
+      const overlay = root.querySelector('#il-settings-overlay');
+      if (overlay) overlay.style.display = 'none';
     });
 
     // ── RPA Controls ──
@@ -620,11 +603,6 @@
       await _startStoryInteraction(root);
     });
 
-    // [DISABLED] Close Friends feature
-    // root.querySelector('#il-btn-start-closefriends')?.addEventListener('click', async () => {
-    //   await _startCloseFriendsBatch(root);
-    // });
-
     // ── Settings Tab ──
     root.querySelector('#il-btn-save-settings')?.addEventListener('click', async () => {
       const settings = {
@@ -641,9 +619,9 @@
       
       const themeVal = settings.theme || 'dark';
       if (themeVal === 'light') {
-        document.querySelector('#il-root')?.classList.add('il-theme-light');
+        document.querySelector('#il-panel-root')?.classList.add('il-theme-light');
       } else {
-        document.querySelector('#il-root')?.classList.remove('il-theme-light');
+        document.querySelector('#il-panel-root')?.classList.remove('il-theme-light');
       }
       
       ILLogger.success('Configuración guardada');
@@ -669,7 +647,59 @@
     _loadSettings();
     _refreshDailyStats();
     _updateMessagingAccount();
+    _updateSafetyMeter();
   }
+
+  // ── Wizard helpers ──
+  function _openWizard(root, campaignType) {
+    const wizardMap = {
+      'messaging': 'il-wizard-messaging',
+      'follow': 'il-wizard-follow',
+      'comments': 'il-wizard-comments',
+      'likes': 'il-wizard-likes',
+      'stories': 'il-wizard-stories',
+    };
+    const wizardId = wizardMap[campaignType];
+    if (!wizardId) return;
+
+    // Hide campaign selector, show wizard
+    const selector = root.querySelector('#il-campaign-selector');
+    if (selector) selector.style.display = 'none';
+
+    root.querySelectorAll('.il-wizard').forEach(w => w.style.display = 'none');
+    const wizard = root.querySelector(`#${wizardId}`);
+    if (wizard) wizard.style.display = 'block';
+  }
+
+  function _closeAllWizards(root) {
+    root.querySelectorAll('.il-wizard').forEach(w => w.style.display = 'none');
+    const selector = root.querySelector('#il-campaign-selector');
+    if (selector) selector.style.display = '';
+  }
+
+  // ── Safety Meter ──
+  async function _updateSafetyMeter() {
+    const stats = await ILStorage.getDailyStats();
+    const settings = await ILStorage.getSettings();
+    const usage = stats.actionsCount / settings.actionsPerDay;
+    const safety = Math.max(0, Math.round((1 - usage) * 100));
+
+    const fill = document.querySelector('#il-safety-fill');
+    const label = document.querySelector('#il-safety-label');
+    if (fill) fill.style.width = safety + '%';
+    if (label) {
+      if (safety >= 70) { label.textContent = 'Excelente'; label.style.color = ''; }
+      else if (safety >= 40) { label.textContent = 'Moderado'; label.style.color = 'var(--il-warning)'; }
+      else { label.textContent = 'Precaución'; label.style.color = 'var(--il-error)'; }
+    }
+    if (fill) {
+      if (safety >= 70) fill.style.background = 'linear-gradient(90deg, var(--il-success), var(--il-accent))';
+      else if (safety >= 40) fill.style.background = 'linear-gradient(90deg, var(--il-warning), var(--il-accent))';
+      else fill.style.background = 'linear-gradient(90deg, var(--il-error), var(--il-warning))';
+    }
+  }
+
+
 
   // ══════════════════════════════════════
   // Panel Update Functions
@@ -794,7 +824,7 @@
       }
 
       // Update messaging tab progress
-      if (msgProgressText && progressLabel.includes('DM') || msgProgressText && progressLabel.includes('Mensaje') || (msgProgressText && payload.task === 'wait' && document.querySelector('#il-tab-messaging.active'))) {
+      if (msgProgressText && (progressLabel.includes('DM') || progressLabel.includes('Mensaje') || (payload.task === 'wait' && document.querySelector('#il-tab-campaigns.active')))) {
         msgProgressText.textContent = progressLabel;
         if (msgProgressFill) msgProgressFill.style.width = pct + '%';
       }
@@ -881,9 +911,9 @@
 
     // Apply theme on load
     if (settings.theme === 'light') {
-      document.querySelector('#il-root')?.classList.add('il-theme-light');
+      document.querySelector('#il-panel-root')?.classList.add('il-theme-light');
     } else {
-      document.querySelector('#il-root')?.classList.remove('il-theme-light');
+      document.querySelector('#il-panel-root')?.classList.remove('il-theme-light');
     }
   }
 
@@ -2050,6 +2080,7 @@
     const dmsEl = el('il-stat-daily-dms'); if (dmsEl) dmsEl.textContent = `${stats.dmsCount}/${settings.dmsPerDay}`;
     const profilesEl = el('il-stat-daily-profiles'); if (profilesEl) profilesEl.textContent = stats.profilesScraped;
     try { chrome.runtime.sendMessage({ type: 'UPDATE_BADGE', count: stats.actionsCount }); } catch (e) { /* ignore */ }
+    _updateSafetyMeter();
   }
 
   // ── Message Handler ──
