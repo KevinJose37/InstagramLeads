@@ -1,14 +1,14 @@
 /**
- * LeadsGram — RPA Engine
+ * Leadstagram — RPA Engine
  * 
  * Task queue-based automation controller with human-like behavior.
  * State machine: idle → running → paused → completed / error
  */
 
-const ILRPAEngine = (() => {
+const LSRPAEngine = (() => {
 
   // ── State ──
-  let _state = IL_CONSTANTS.STATES.IDLE;
+  let _state = LS_CONSTANTS.STATES.IDLE;
   let _taskQueue = [];
   let _currentTaskIndex = -1;
   let _abortController = null;
@@ -44,9 +44,9 @@ const ILRPAEngine = (() => {
     const remaining = _taskQueue.slice(_currentTaskIndex + 1);
     if (remaining.length > 0) {
       await new Promise((resolve) => {
-        chrome.storage.local.set({ 'il_pending_tasks': JSON.stringify(remaining) }, resolve);
+        chrome.storage.local.set({ 'LS_pending_tasks': JSON.stringify(remaining) }, resolve);
       });
-      ILLogger.info(`💾 ${remaining.length} tareas guardadas para reanudar tras navegación`);
+      LSLogger.info(`💾 ${remaining.length} tareas guardadas para reanudar tras navegación`);
     }
   }
 
@@ -55,14 +55,14 @@ const ILRPAEngine = (() => {
    */
   async function loadPendingTasks() {
     return new Promise((resolve) => {
-      chrome.storage.local.get('il_pending_tasks', (data) => {
-        if (data.il_pending_tasks) {
+      chrome.storage.local.get('LS_pending_tasks', (data) => {
+        if (data.LS_pending_tasks) {
           try {
-            const tasks = JSON.parse(data.il_pending_tasks);
-            chrome.storage.local.remove('il_pending_tasks');
+            const tasks = JSON.parse(data.LS_pending_tasks);
+            chrome.storage.local.remove('LS_pending_tasks');
             resolve(tasks);
           } catch (e) {
-            chrome.storage.local.remove('il_pending_tasks');
+            chrome.storage.local.remove('LS_pending_tasks');
             resolve([]);
           }
         } else {
@@ -83,7 +83,7 @@ const ILRPAEngine = (() => {
      */
     async navigateToProfile(task) {
       const url = `https://www.instagram.com/${task.username}/`;
-      ILLogger.info(`Navegando a perfil: @${task.username}`);
+      LSLogger.info(`Navegando a perfil: @${task.username}`);
 
       // Persist remaining tasks — page will fully reload
       await _persistRemainingTasks();
@@ -97,11 +97,11 @@ const ILRPAEngine = (() => {
      * Scrape current profile
      */
     async scrapeCurrentProfile(task) {
-      ILLogger.info('Ejecutando scraping de perfil actual...');
+      LSLogger.info('Ejecutando scraping de perfil actual...');
 
-      const data = ILScraper.scrapeProfile();
-      await ILStorage.addScrapedProfile(data);
-      await ILAntiBlock.recordAction('scrape');
+      const data = LSScraper.scrapeProfile();
+      await LSStorage.addScrapedProfile(data);
+      await LSAntiBlock.recordAction('scrape');
 
       return { success: true, data };
     },
@@ -110,25 +110,25 @@ const ILRPAEngine = (() => {
      * Open followers modal
      */
     async openFollowers(task) {
-      ILLogger.info('Abriendo lista de seguidores...');
+      LSLogger.info('Abriendo lista de seguidores...');
 
-      const link = document.querySelector(IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK);
+      const link = document.querySelector(LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK);
       if (!link) {
-        ILLogger.error('No se encontró el enlace de seguidores');
+        LSLogger.error('No se encontró el enlace de seguidores');
         return { success: false, error: 'Enlace de seguidores no encontrado' };
       }
 
-      ILUtils.simulateClick(link);
-      await ILUtils.sleep(1500);
+      LSUtils.simulateClick(link);
+      await LSUtils.sleep(1500);
 
       // Wait for modal
-      const dialog = await ILUtils.waitForElement(IL_CONSTANTS.SELECTORS.MODAL.DIALOG, 10000);
+      const dialog = await LSUtils.waitForElement(LS_CONSTANTS.SELECTORS.MODAL.DIALOG, 10000);
       if (!dialog) {
-        ILLogger.error('El diálogo de seguidores no se abrió');
+        LSLogger.error('El diálogo de seguidores no se abrió');
         return { success: false, error: 'Modal no abierto' };
       }
 
-      ILLogger.success('Lista de seguidores abierta');
+      LSLogger.success('Lista de seguidores abierta');
       return { success: true };
     },
 
@@ -136,24 +136,24 @@ const ILRPAEngine = (() => {
      * Open following modal
      */
     async openFollowing(task) {
-      ILLogger.info('Abriendo lista de seguidos...');
+      LSLogger.info('Abriendo lista de seguidos...');
 
-      const link = document.querySelector(IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK);
+      const link = document.querySelector(LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK);
       if (!link) {
-        ILLogger.error('No se encontró el enlace de seguidos');
+        LSLogger.error('No se encontró el enlace de seguidos');
         return { success: false, error: 'Enlace de seguidos no encontrado' };
       }
 
-      ILUtils.simulateClick(link);
-      await ILUtils.sleep(1500);
+      LSUtils.simulateClick(link);
+      await LSUtils.sleep(1500);
 
-      const dialog = await ILUtils.waitForElement(IL_CONSTANTS.SELECTORS.MODAL.DIALOG, 10000);
+      const dialog = await LSUtils.waitForElement(LS_CONSTANTS.SELECTORS.MODAL.DIALOG, 10000);
       if (!dialog) {
-        ILLogger.error('El diálogo de seguidos no se abrió');
+        LSLogger.error('El diálogo de seguidos no se abrió');
         return { success: false, error: 'Modal no abierto' };
       }
 
-      ILLogger.success('Lista de seguidos abierta');
+      LSLogger.success('Lista de seguidos abierta');
       return { success: true };
     },
 
@@ -161,9 +161,9 @@ const ILRPAEngine = (() => {
      * Scrape followers/following list from open modal
      */
     async scrapeList(task) {
-      const maxCount = task.maxCount || IL_CONSTANTS.LIMITS.FOLLOWERS_SCRAPE_MAX;
+      const maxCount = task.maxCount || LS_CONSTANTS.LIMITS.FOLLOWERS_SCRAPE_MAX;
 
-      const usernames = await ILScraper.scrapeFollowerList(
+      const usernames = await LSScraper.scrapeFollowerList(
         maxCount,
         (current, total) => {
           _emit('progress', { current, total, type: 'scrape-list' });
@@ -171,7 +171,7 @@ const ILRPAEngine = (() => {
         _abortController?.signal
       );
 
-      await ILAntiBlock.recordAction('scrape');
+      await LSAntiBlock.recordAction('scrape');
 
       return { success: true, usernames, count: usernames.length };
     },
@@ -180,15 +180,15 @@ const ILRPAEngine = (() => {
      * Close any open modal
      */
     async closeModal(task) {
-      const closeBtn = document.querySelector(IL_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
+      const closeBtn = document.querySelector(LS_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
       if (closeBtn) {
-        ILUtils.simulateClick(closeBtn);
-        await ILUtils.sleep(800);
-        ILLogger.info('Modal cerrado');
+        LSUtils.simulateClick(closeBtn);
+        await LSUtils.sleep(800);
+        LSLogger.info('Modal cerrado');
       } else {
         // Try pressing Escape
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        await ILUtils.sleep(500);
+        await LSUtils.sleep(500);
       }
       return { success: true };
     },
@@ -197,33 +197,33 @@ const ILRPAEngine = (() => {
      * Open DM conversation with a user
      */
     async openDM(task) {
-      ILLogger.info(`Abriendo DM con @${task.username}...`);
+      LSLogger.info(`Abriendo DM con @${task.username}...`);
 
       // First navigate to profile if not already there
-      const ctx = ILContextDetector.getContext();
+      const ctx = LSContextDetector.getContext();
       if (ctx.type !== 'profile' || ctx.username !== task.username) {
         await TASK_EXECUTORS.navigateToProfile({ username: task.username });
-        await ILUtils.actionDelay(_sessionStartTime);
+        await LSUtils.actionDelay(_sessionStartTime);
       }
 
       // Find and click message button
-      const msgBtn = document.querySelector(IL_CONSTANTS.SELECTORS.DM.MESSAGE_BUTTON);
+      const msgBtn = document.querySelector(LS_CONSTANTS.SELECTORS.DM.MESSAGE_BUTTON);
       if (!msgBtn) {
-        ILLogger.error('Botón de mensaje no encontrado');
+        LSLogger.error('Botón de mensaje no encontrado');
         return { success: false, error: 'Botón de mensaje no encontrado' };
       }
 
-      ILUtils.simulateClick(msgBtn);
-      await ILUtils.sleep(2000);
+      LSUtils.simulateClick(msgBtn);
+      await LSUtils.sleep(2000);
 
       // Wait for text input
-      const textInput = await ILUtils.waitForElement(IL_CONSTANTS.SELECTORS.DM.TEXT_INPUT, 10000);
+      const textInput = await LSUtils.waitForElement(LS_CONSTANTS.SELECTORS.DM.TEXT_INPUT, 10000);
       if (!textInput) {
-        ILLogger.error('Campo de texto de DM no encontrado');
+        LSLogger.error('Campo de texto de DM no encontrado');
         return { success: false, error: 'Input de DM no encontrado' };
       }
 
-      ILLogger.success(`Conversación DM abierta con @${task.username}`);
+      LSLogger.success(`Conversación DM abierta con @${task.username}`);
       return { success: true };
     },
 
@@ -231,35 +231,35 @@ const ILRPAEngine = (() => {
      * Send a message in the current DM conversation
      */
     async sendMessage(task) {
-      ILLogger.info('Enviando mensaje...');
+      LSLogger.info('Enviando mensaje...');
 
       // Wait for text input to be available (important after page reload)
-      const textInput = await ILUtils.waitForElement(IL_CONSTANTS.SELECTORS.DM.TEXT_INPUT, 12000);
+      const textInput = await LSUtils.waitForElement(LS_CONSTANTS.SELECTORS.DM.TEXT_INPUT, 12000);
       if (!textInput) {
-        ILLogger.error('Campo de texto no encontrado');
+        LSLogger.error('Campo de texto no encontrado');
         return { success: false, error: 'Input no encontrado' };
       }
 
-      await ILUtils.sleep(1000);
+      await LSUtils.sleep(1000);
 
       // Type message character by character
       const message = task.message;
-      await ILUtils.simulateType(textInput, message);
-      await ILUtils.sleep(1200); // Pause before sending
+      await LSUtils.simulateType(textInput, message);
+      await LSUtils.sleep(1200); // Pause before sending
 
       // Click send button
-      const sendBtn = document.querySelector(IL_CONSTANTS.SELECTORS.DM.SEND_BUTTON);
+      const sendBtn = document.querySelector(LS_CONSTANTS.SELECTORS.DM.SEND_BUTTON);
       if (sendBtn) {
-        ILUtils.simulateClick(sendBtn);
+        LSUtils.simulateClick(sendBtn);
       } else {
         // Fallback: press Enter
         textInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       }
 
-      await ILUtils.sleep(1500);
-      await ILAntiBlock.recordAction('dm');
+      await LSUtils.sleep(1500);
+      await LSAntiBlock.recordAction('dm');
 
-      ILLogger.success('Mensaje enviado ✓');
+      LSLogger.success('Mensaje enviado ✓');
       return { success: true };
     },
 
@@ -269,7 +269,7 @@ const ILRPAEngine = (() => {
      */
     async openDMViaLink(task) {
       const url = `https://ig.me/m/${task.username}`;
-      ILLogger.info(`Abriendo DM via enlace directo: @${task.username}`);
+      LSLogger.info(`Abriendo DM via enlace directo: @${task.username}`);
 
       // Persist remaining tasks — page will fully reload
       await _persistRemainingTasks();
@@ -283,12 +283,12 @@ const ILRPAEngine = (() => {
      * Follow a user from their profile page
      */
     async followUser(task) {
-      ILLogger.info(`Siguiendo a @${task.username}...`);
+      LSLogger.info(`Siguiendo a @${task.username}...`);
 
-      const ctx = ILContextDetector.getContext();
+      const ctx = LSContextDetector.getContext();
       if (ctx.type !== 'profile' || ctx.username !== task.username) {
         await TASK_EXECUTORS.navigateToProfile({ username: task.username });
-        await ILUtils.actionDelay(_sessionStartTime);
+        await LSUtils.actionDelay(_sessionStartTime);
       }
 
       // Find follow button by text content
@@ -303,15 +303,15 @@ const ILRPAEngine = (() => {
       }
 
       if (!targetBtn) {
-        ILLogger.warn(`No se encontró botón de seguir para @${task.username} (ya lo sigues?)`);
+        LSLogger.warn(`No se encontró botón de seguir para @${task.username} (ya lo sigues?)`);
         return { success: false, error: 'Follow button not found' };
       }
 
-      ILUtils.simulateClick(targetBtn);
-      await ILUtils.sleep(1500);
-      await ILAntiBlock.recordAction('follow');
+      LSUtils.simulateClick(targetBtn);
+      await LSUtils.sleep(1500);
+      await LSAntiBlock.recordAction('follow');
 
-      ILLogger.success(`Seguido: @${task.username} ✓`);
+      LSLogger.success(`Seguido: @${task.username} ✓`);
       return { success: true };
     },
 
@@ -319,12 +319,12 @@ const ILRPAEngine = (() => {
      * Unfollow a user from their profile page
      */
     async unfollowUser(task) {
-      ILLogger.info(`Dejando de seguir a @${task.username}...`);
+      LSLogger.info(`Dejando de seguir a @${task.username}...`);
 
-      const ctx = ILContextDetector.getContext();
+      const ctx = LSContextDetector.getContext();
       if (ctx.type !== 'profile' || ctx.username !== task.username) {
         await TASK_EXECUTORS.navigateToProfile({ username: task.username });
-        await ILUtils.actionDelay(_sessionStartTime);
+        await LSUtils.actionDelay(_sessionStartTime);
       }
 
       // Find "Following"/"Siguiendo" button
@@ -339,30 +339,30 @@ const ILRPAEngine = (() => {
       }
 
       if (!targetBtn) {
-        ILLogger.warn(`No se encontró botón de siguiendo para @${task.username}`);
+        LSLogger.warn(`No se encontró botón de siguiendo para @${task.username}`);
         return { success: false, error: 'Following button not found' };
       }
 
-      ILUtils.simulateClick(targetBtn);
-      await ILUtils.sleep(1500);
+      LSUtils.simulateClick(targetBtn);
+      await LSUtils.sleep(1500);
 
       // Confirm unfollow if dialog appears
-      const dialog = await ILUtils.waitForElement('[role="dialog"]', 3000);
+      const dialog = await LSUtils.waitForElement('[role="dialog"]', 3000);
       if (dialog) {
         const dialogBtns = dialog.querySelectorAll('button');
         for (const btn of dialogBtns) {
           const text = btn.textContent.trim().toLowerCase();
           if (text.includes('dejar') || text.includes('unfollow')) {
-            ILUtils.simulateClick(btn);
+            LSUtils.simulateClick(btn);
             break;
           }
         }
-        await ILUtils.sleep(1000);
+        await LSUtils.sleep(1000);
       }
 
-      await ILAntiBlock.recordAction('unfollow');
+      await LSAntiBlock.recordAction('unfollow');
 
-      ILLogger.success(`Dejado de seguir: @${task.username} ✓`);
+      LSLogger.success(`Dejado de seguir: @${task.username} ✓`);
       return { success: true };
     },
 
@@ -373,7 +373,7 @@ const ILRPAEngine = (() => {
     async wait(task) {
       const ms = task.ms || 5000;
       const totalSecs = Math.ceil(ms / 1000);
-      ILLogger.debug(`Esperando ${totalSecs}s...`);
+      LSLogger.debug(`Esperando ${totalSecs}s...`);
 
       // Emit countdown every second for UI
       const startTime = Date.now();
@@ -381,7 +381,7 @@ const ILRPAEngine = (() => {
       while (Date.now() < endTime) {
         const remaining = Math.ceil((endTime - Date.now()) / 1000);
         _emit('wait-tick', { remaining, total: totalSecs });
-        await ILUtils.sleep(Math.min(1000, endTime - Date.now()));
+        await LSUtils.sleep(Math.min(1000, endTime - Date.now()));
       }
       return { success: true, waitMs: ms };
     },
@@ -395,7 +395,7 @@ const ILRPAEngine = (() => {
    */
   function addTasks(tasks) {
     _taskQueue.push(...tasks);
-    ILLogger.info(`${tasks.length} tarea(s) añadida(s) a la cola (total: ${_taskQueue.length})`);
+    LSLogger.info(`${tasks.length} tarea(s) añadida(s) a la cola (total: ${_taskQueue.length})`);
     _emit('queue-update', { queueSize: _taskQueue.length });
   }
 
@@ -405,7 +405,7 @@ const ILRPAEngine = (() => {
   function clearQueue() {
     _taskQueue = [];
     _currentTaskIndex = -1;
-    ILLogger.info('Cola de tareas limpiada');
+    LSLogger.info('Cola de tareas limpiada');
     _emit('queue-update', { queueSize: 0 });
   }
 
@@ -413,23 +413,23 @@ const ILRPAEngine = (() => {
    * Starts processing the task queue
    */
   async function start() {
-    if (_state === IL_CONSTANTS.STATES.RUNNING) {
-      ILLogger.warn('El motor ya está en ejecución');
+    if (_state === LS_CONSTANTS.STATES.RUNNING) {
+      LSLogger.warn('El motor ya está en ejecución');
       return;
     }
 
     if (_taskQueue.length === 0) {
-      ILLogger.warn('No hay tareas en la cola');
+      LSLogger.warn('No hay tareas en la cola');
       return;
     }
 
-    _setState(IL_CONSTANTS.STATES.RUNNING);
+    _setState(LS_CONSTANTS.STATES.RUNNING);
     _abortController = new AbortController();
     _sessionStartTime = Date.now();
     _isPaused = false;
 
-    ILAntiBlock.startSession();
-    ILLogger.info(`▶ Motor RPA iniciado — ${_taskQueue.length} tareas pendientes`);
+    LSAntiBlock.startSession();
+    LSLogger.info(`▶ Motor RPA iniciado — ${_taskQueue.length} tareas pendientes`);
 
     for (let i = 0; i < _taskQueue.length; i++) {
       // Check abort
@@ -437,10 +437,10 @@ const ILRPAEngine = (() => {
 
       // Handle pause
       while (_isPaused) {
-        _setState(IL_CONSTANTS.STATES.PAUSED);
+        _setState(LS_CONSTANTS.STATES.PAUSED);
         await new Promise(resolve => { _pauseResolver = resolve; });
         if (_abortController.signal.aborted) break;
-        _setState(IL_CONSTANTS.STATES.RUNNING);
+        _setState(LS_CONSTANTS.STATES.RUNNING);
       }
 
       if (_abortController.signal.aborted) break;
@@ -457,9 +457,9 @@ const ILRPAEngine = (() => {
       });
 
       // Pre-action safety check
-      const check = await ILAntiBlock.preActionCheck(task.type === 'sendMessage' ? 'dm' : 'general');
+      const check = await LSAntiBlock.preActionCheck(task.type === 'sendMessage' ? 'dm' : 'general');
       if (!check.proceed) {
-        ILLogger.warn(`Tarea omitida por seguridad: ${check.reason}`);
+        LSLogger.warn(`Tarea omitida por seguridad: ${check.reason}`);
         _emit('task-skipped', { index: i, reason: check.reason });
         continue;
       }
@@ -468,7 +468,7 @@ const ILRPAEngine = (() => {
       try {
         const executor = TASK_EXECUTORS[task.type];
         if (!executor) {
-          ILLogger.error(`Tipo de tarea desconocido: ${task.type}`);
+          LSLogger.error(`Tipo de tarea desconocido: ${task.type}`);
           continue;
         }
 
@@ -484,23 +484,23 @@ const ILRPAEngine = (() => {
 
         // Delay between tasks (human simulation)
         if (i < _taskQueue.length - 1) {
-          await ILUtils.actionDelay(_sessionStartTime);
+          await LSUtils.actionDelay(_sessionStartTime);
         }
 
       } catch (error) {
-        ILLogger.error(`Error en tarea ${task.type}: ${error.message}`);
-        const backoffMs = await ILAntiBlock.recordError(error.message);
-        ILLogger.warn(`Backoff: esperando ${Math.round(backoffMs/1000)}s`);
-        await ILUtils.sleep(backoffMs);
+        LSLogger.error(`Error en tarea ${task.type}: ${error.message}`);
+        const backoffMs = await LSAntiBlock.recordError(error.message);
+        LSLogger.warn(`Backoff: esperando ${Math.round(backoffMs/1000)}s`);
+        await LSUtils.sleep(backoffMs);
       }
     }
 
     if (_abortController.signal.aborted) {
-      _setState(IL_CONSTANTS.STATES.PAUSED);
-      ILLogger.info('⏸ Motor RPA detenido');
+      _setState(LS_CONSTANTS.STATES.PAUSED);
+      LSLogger.info('⏸ Motor RPA detenido');
     } else {
-      _setState(IL_CONSTANTS.STATES.COMPLETED);
-      ILLogger.success('✅ Todas las tareas completadas');
+      _setState(LS_CONSTANTS.STATES.COMPLETED);
+      LSLogger.success('✅ Todas las tareas completadas');
     }
 
     _currentTaskIndex = -1;
@@ -510,9 +510,9 @@ const ILRPAEngine = (() => {
    * Pauses execution
    */
   function pause() {
-    if (_state !== IL_CONSTANTS.STATES.RUNNING) return;
+    if (_state !== LS_CONSTANTS.STATES.RUNNING) return;
     _isPaused = true;
-    ILLogger.info('⏸ Motor RPA pausado');
+    LSLogger.info('⏸ Motor RPA pausado');
   }
 
   /**
@@ -525,7 +525,7 @@ const ILRPAEngine = (() => {
       _pauseResolver();
       _pauseResolver = null;
     }
-    ILLogger.info('▶ Motor RPA reanudado');
+    LSLogger.info('▶ Motor RPA reanudado');
   }
 
   /**
@@ -540,8 +540,8 @@ const ILRPAEngine = (() => {
       _pauseResolver();
       _pauseResolver = null;
     }
-    _setState(IL_CONSTANTS.STATES.IDLE);
-    ILLogger.info('⏹ Motor RPA detenido');
+    _setState(LS_CONSTANTS.STATES.IDLE);
+    LSLogger.info('⏹ Motor RPA detenido');
   }
 
   /**
@@ -581,3 +581,7 @@ const ILRPAEngine = (() => {
   };
 
 })();
+
+
+
+

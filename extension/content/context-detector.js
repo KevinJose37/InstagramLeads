@@ -1,11 +1,11 @@
 /**
- * InstaLeads Pro — Context Detector
+ * Leadstagram Pro — Context Detector
  * 
  * Detects the current Instagram page context by analyzing
  * the URL path and DOM elements.
  */
 
-const ILContextDetector = (() => {
+const LSContextDetector = (() => {
 
   let _currentContext = null;
   let _lastPathname = null;
@@ -35,29 +35,29 @@ const ILContextDetector = (() => {
     const pathname = window.location.pathname;
 
     // Check for DM page
-    if (IL_CONSTANTS.CONTEXT.DM.test(pathname)) {
+    if (LS_CONSTANTS.CONTEXT.DM.test(pathname)) {
       return { type: TYPES.DM, pathname };
     }
 
     // Check for Post page
-    const postMatch = pathname.match(IL_CONSTANTS.CONTEXT.POST);
+    const postMatch = pathname.match(LS_CONSTANTS.CONTEXT.POST);
     if (postMatch) {
       return { type: TYPES.POST, postId: postMatch[1], pathname };
     }
 
     // Check for Reel
-    const reelMatch = pathname.match(IL_CONSTANTS.CONTEXT.REEL);
+    const reelMatch = pathname.match(LS_CONSTANTS.CONTEXT.REEL);
     if (reelMatch) {
       return { type: TYPES.REEL, reelId: reelMatch[1], pathname };
     }
 
     // Check for Stories
-    if (IL_CONSTANTS.CONTEXT.STORIES.test(pathname)) {
+    if (LS_CONSTANTS.CONTEXT.STORIES.test(pathname)) {
       return { type: TYPES.STORIES, pathname };
     }
 
     // Check for Explore
-    if (IL_CONSTANTS.CONTEXT.EXPLORE.test(pathname)) {
+    if (LS_CONSTANTS.CONTEXT.EXPLORE.test(pathname)) {
       return { type: TYPES.EXPLORE, pathname };
     }
 
@@ -69,12 +69,12 @@ const ILContextDetector = (() => {
     // Check for modal overlays (followers/following)
     const modalContext = _detectModal();
     if (modalContext) {
-      const username = ILUtils.extractUsernameFromPath(pathname);
+      const username = LSUtils.extractUsernameFromPath(pathname);
       return { ...modalContext, username, pathname };
     }
 
     // Check for profile
-    const username = ILUtils.extractUsernameFromPath(pathname);
+    const username = LSUtils.extractUsernameFromPath(pathname);
     if (username) {
       return { type: TYPES.PROFILE, username, pathname };
     }
@@ -86,7 +86,7 @@ const ILContextDetector = (() => {
    * Checks if a followers/following modal is currently open
    */
   function _detectModal() {
-    const dialog = document.querySelector(IL_CONSTANTS.SELECTORS.MODAL.DIALOG);
+    const dialog = document.querySelector(LS_CONSTANTS.SELECTORS.MODAL.DIALOG);
     if (!dialog) return null;
 
     // Check dialog title/header text for "Seguidores" or "Seguidos"
@@ -152,7 +152,7 @@ const ILContextDetector = (() => {
     if (changed) {
       const old = _currentContext;
       _currentContext = newContext;
-      ILLogger.info(`Contexto: ${_getContextLabel(newContext)}`);
+      LSLogger.info(`Contexto: ${_getContextLabel(newContext)}`);
       _notifyChange(old, newContext);
     }
   }
@@ -185,7 +185,7 @@ const ILContextDetector = (() => {
     _currentContext = detect();
     _lastPathname = window.location.pathname;
 
-    ILLogger.info(`Contexto inicial: ${_getContextLabel(_currentContext)}`);
+    LSLogger.info(`Contexto inicial: ${_getContextLabel(_currentContext)}`);
 
     // Listen for popstate (back/forward)
     window.addEventListener('popstate', () => {
@@ -259,3 +259,7 @@ const ILContextDetector = (() => {
   };
 
 })();
+
+
+
+

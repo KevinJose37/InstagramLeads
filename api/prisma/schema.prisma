@@ -65,3 +65,5 @@ model Usage {
   @@unique([userId, date])
   @@map("usage_stats")
 }
+
+

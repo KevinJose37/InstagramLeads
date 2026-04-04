@@ -20,7 +20,7 @@ app.use('/api/usage', usageRoutes);
 // ── Health ──
 app.get('/', (req, res) => {
   res.json({
-    name: 'LeadsGram API',
+    name: 'Leadstagram API',
     version: '1.0.0',
     status: 'running',
   });
@@ -32,5 +32,7 @@ app.get('/health', (req, res) => {
 
 // ── Start ──
 app.listen(PORT, () => {
-  console.log(`🚀 LeadsGram API running on port ${PORT}`);
+  console.log(`🚀 Leadstagram API running on port ${PORT}`);
 });
+
+

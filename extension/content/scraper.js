@@ -1,5 +1,5 @@
 /**
- * InstaLeads Pro — DOM Scraper
+ * Leadstagram Pro — DOM Scraper
  * 
  * Extracts public profile data from Instagram's DOM.
  * Uses multiple selector strategies for resilience.
@@ -9,14 +9,14 @@
  *         and text-content matching for stat counts.
  */
 
-const ILScraper = (() => {
+const LSScraper = (() => {
 
   /**
    * Scrapes profile data from the current profile page.
    * @returns {Object} Profile data object
    */
   function scrapeProfile() {
-    ILLogger.info('Iniciando scraping de perfil...');
+    LSLogger.info('Iniciando scraping de perfil...');
 
     const data = {
       username: _scrapeUsername(),
@@ -33,13 +33,13 @@ const ILScraper = (() => {
       scrapedAt: new Date().toISOString(),
     };
 
-    ILLogger.success(`Perfil extraído: @${data.username} | ${ILUtils.formatNumber(data.followersCount)} seguidores`);
+    LSLogger.success(`Perfil extraído: @${data.username} | ${LSUtils.formatNumber(data.followersCount)} seguidores`);
     return data;
   }
 
   function _scrapeUsername() {
     // Strategy 1: From URL (most reliable)
-    const fromUrl = ILUtils.extractUsernameFromPath(window.location.pathname);
+    const fromUrl = LSUtils.extractUsernameFromPath(window.location.pathname);
     if (fromUrl) return fromUrl;
 
     // Strategy 2: From header h2 (Instagram uses h2 for username)
@@ -189,20 +189,20 @@ const ILScraper = (() => {
         // The count is in a nested span, or the span has a title attribute with the full number
         const spanWithTitle = link.querySelector('span[title]');
         if (spanWithTitle) {
-          return ILUtils.parseFormattedNumber(spanWithTitle.getAttribute('title'));
+          return LSUtils.parseFormattedNumber(spanWithTitle.getAttribute('title'));
         }
         // Look for the first span with a number
         const spans = link.querySelectorAll('span');
         for (const span of spans) {
           const text = span.textContent.trim();
           if (/^[\d,.]+[KMBkmb]?$/.test(text)) {
-            return ILUtils.parseFormattedNumber(text);
+            return LSUtils.parseFormattedNumber(text);
           }
         }
         // Fallback: extract number from the full text
         const fullText = link.textContent.trim();
         const numMatch = fullText.match(/([\d,.]+[KMBkmb]?)/);
-        if (numMatch) return ILUtils.parseFormattedNumber(numMatch[1]);
+        if (numMatch) return LSUtils.parseFormattedNumber(numMatch[1]);
       }
     }
 
@@ -226,18 +226,18 @@ const ILScraper = (() => {
       if (link) {
         const spanWithTitle = link.querySelector('span[title]');
         if (spanWithTitle) {
-          return ILUtils.parseFormattedNumber(spanWithTitle.getAttribute('title'));
+          return LSUtils.parseFormattedNumber(spanWithTitle.getAttribute('title'));
         }
         const spans = link.querySelectorAll('span');
         for (const span of spans) {
           const text = span.textContent.trim();
           if (/^[\d,.]+[KMBkmb]?$/.test(text)) {
-            return ILUtils.parseFormattedNumber(text);
+            return LSUtils.parseFormattedNumber(text);
           }
         }
         const fullText = link.textContent.trim();
         const numMatch = fullText.match(/([\d,.]+[KMBkmb]?)/);
-        if (numMatch) return ILUtils.parseFormattedNumber(numMatch[1]);
+        if (numMatch) return LSUtils.parseFormattedNumber(numMatch[1]);
       }
     }
 
@@ -258,13 +258,13 @@ const ILScraper = (() => {
         for (const span of spans) {
           const text = span.textContent.trim();
           if (/^[\d,.]+[KMBkmb]?$/.test(text)) {
-            return ILUtils.parseFormattedNumber(text);
+            return LSUtils.parseFormattedNumber(text);
           }
         }
         // Extract number from full text
         const fullText = firstLi.textContent.trim();
         const numMatch = fullText.match(/([\d,.]+[KMBkmb]?)/);
-        if (numMatch) return ILUtils.parseFormattedNumber(numMatch[1]);
+        if (numMatch) return LSUtils.parseFormattedNumber(numMatch[1]);
       }
     }
 
@@ -289,14 +289,14 @@ const ILScraper = (() => {
           // Found the stat text. Extract the number.
           // The number might be in a child span or in the parent
           const numMatch = text.match(/([\d,.]+[KMBkmb]?)/);
-          if (numMatch) return ILUtils.parseFormattedNumber(numMatch[1]);
+          if (numMatch) return LSUtils.parseFormattedNumber(numMatch[1]);
 
           // Check sibling or parent spans
           const parent = span.parentElement;
           if (parent) {
             const parentText = parent.textContent.trim();
             const parentMatch = parentText.match(/([\d,.]+[KMBkmb]?)/);
-            if (parentMatch) return ILUtils.parseFormattedNumber(parentMatch[1]);
+            if (parentMatch) return LSUtils.parseFormattedNumber(parentMatch[1]);
           }
         }
       }
@@ -309,7 +309,7 @@ const ILScraper = (() => {
       for (const keyword of keywords) {
         const regex = new RegExp(`([\\d,.]+[KMB]?)\\s+${keyword}`, 'i');
         const match = content.match(regex);
-        if (match) return ILUtils.parseFormattedNumber(match[1]);
+        if (match) return LSUtils.parseFormattedNumber(match[1]);
       }
     }
 
@@ -372,7 +372,7 @@ const ILScraper = (() => {
    * @returns {Promise<Object[]>} Array of { username, profileUrl }
    */
   async function scrapeFollowerList(maxCount = 500, onProgress = null, signal = null) {
-    ILLogger.info(`Iniciando extracción de lista (máx: ${maxCount})...`);
+    LSLogger.info(`Iniciando extracción de lista (máx: ${maxCount})...`);
 
     const usersMap = new Map(); // username → { username, profileUrl }
     let lastCount = 0;
@@ -382,7 +382,7 @@ const ILScraper = (() => {
     // ── Step 1: Find the visible dialog ──
     let dialog = null;
     const dialogs = document.querySelectorAll('div[role="dialog"]');
-    ILLogger.debug(`Diálogos encontrados: ${dialogs.length}`);
+    LSLogger.debug(`Diálogos encontrados: ${dialogs.length}`);
 
     for (const d of dialogs) {
       const style = window.getComputedStyle(d);
@@ -397,11 +397,11 @@ const ILScraper = (() => {
     }
 
     if (!dialog) {
-      ILLogger.error('No se encontró el diálogo de seguidores/seguidos');
+      LSLogger.error('No se encontró el diálogo de seguidores/seguidos');
       return [];
     }
 
-    ILLogger.debug(`Diálogo encontrado — alto: ${dialog.offsetHeight}px`);
+    LSLogger.debug(`Diálogo encontrado — alto: ${dialog.offsetHeight}px`);
 
     // ── Step 2: Find the scrollable container (multiple strategies) ──
     let scrollContainer = null;
@@ -415,7 +415,7 @@ const ILScraper = (() => {
         div.scrollHeight > div.clientHeight + 10
       ) {
         scrollContainer = div;
-        ILLogger.debug(`Scroll container (strategy 1): scrollHeight=${div.scrollHeight}, clientHeight=${div.clientHeight}`);
+        LSLogger.debug(`Scroll container (strategy 1): scrollHeight=${div.scrollHeight}, clientHeight=${div.clientHeight}`);
         break;
       }
     }
@@ -430,7 +430,7 @@ const ILScraper = (() => {
         }
       }
       if (scrollContainer) {
-        ILLogger.debug(`Scroll container (strategy 2): scrollHeight=${scrollContainer.scrollHeight}, clientHeight=${scrollContainer.clientHeight}`);
+        LSLogger.debug(`Scroll container (strategy 2): scrollHeight=${scrollContainer.scrollHeight}, clientHeight=${scrollContainer.clientHeight}`);
       }
     }
 
@@ -440,7 +440,7 @@ const ILScraper = (() => {
         const linksInside = div.querySelectorAll('a[href^="/"]');
         if (linksInside.length >= 3 && div.clientHeight > 100 && div.clientHeight < dialog.clientHeight) {
           scrollContainer = div;
-          ILLogger.debug(`Scroll container (strategy 3): ${linksInside.length} links, height=${div.clientHeight}`);
+          LSLogger.debug(`Scroll container (strategy 3): ${linksInside.length} links, height=${div.clientHeight}`);
           break;
         }
       }
@@ -448,7 +448,7 @@ const ILScraper = (() => {
 
     if (!scrollContainer) {
       scrollContainer = dialog;
-      ILLogger.warn('No se encontró scroll container, usando diálogo como fallback');
+      LSLogger.warn('No se encontró scroll container, usando diálogo como fallback');
     }
 
     // ── Step 3: Extract usernames from visible items ──
@@ -475,7 +475,7 @@ const ILScraper = (() => {
       // Validate as a username
       if (!candidate || candidate.length === 0 || candidate.length > 30) return null;
       if (!/^[a-zA-Z0-9._]+$/.test(candidate)) return null;
-      if (IL_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(candidate.toLowerCase())) return null;
+      if (LS_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(candidate.toLowerCase())) return null;
 
       return candidate;
     }
@@ -522,31 +522,31 @@ const ILScraper = (() => {
 
     // Initial extraction
     const initialCount = extractVisible();
-    ILLogger.debug(`Extracción inicial: ${initialCount} usuarios encontrados de ${document.querySelectorAll('div[role="dialog"] a[href]').length} links en diálogo`);
+    LSLogger.debug(`Extracción inicial: ${initialCount} usuarios encontrados de ${document.querySelectorAll('div[role="dialog"] a[href]').length} links en diálogo`);
 
     // If no users found even in initial extraction, something is fundamentally wrong
     if (usersMap.size === 0) {
       // Debug: log all links found to help diagnose
       const debugLinks = dialog.querySelectorAll('a[href]');
-      ILLogger.warn(`⚠️ 0 usuarios en extracción inicial. Links encontrados: ${debugLinks.length}`);
+      LSLogger.warn(`⚠️ 0 usuarios en extracción inicial. Links encontrados: ${debugLinks.length}`);
       for (let i = 0; i < Math.min(5, debugLinks.length); i++) {
-        ILLogger.debug(`  Link[${i}]: href="${debugLinks[i].getAttribute('href')}" | text="${debugLinks[i].textContent.trim().substring(0, 30)}"`);
+        LSLogger.debug(`  Link[${i}]: href="${debugLinks[i].getAttribute('href')}" | text="${debugLinks[i].textContent.trim().substring(0, 30)}"`);
       }
     }
 
     // Scroll and extract loop
     while (usersMap.size < maxCount && staleCount < MAX_STALE_ROUNDS) {
       if (signal?.aborted) {
-        ILLogger.warn('Extracción cancelada por el usuario');
+        LSLogger.warn('Extracción cancelada por el usuario');
         break;
       }
 
       // Scroll the container
       const prevScrollTop = scrollContainer.scrollTop;
-      await ILUtils.simulateScroll(scrollContainer, 400, 'down');
-      await ILUtils.randomDelay(
-        IL_CONSTANTS.DELAYS.SCROLL_PAUSE_MIN,
-        IL_CONSTANTS.DELAYS.SCROLL_PAUSE_MAX
+      await LSUtils.simulateScroll(scrollContainer, 400, 'down');
+      await LSUtils.randomDelay(
+        LS_CONSTANTS.DELAYS.SCROLL_PAUSE_MIN,
+        LS_CONSTANTS.DELAYS.SCROLL_PAUSE_MAX
       );
 
       // Check if scroll actually moved (important diagnostic)
@@ -561,7 +561,7 @@ const ILScraper = (() => {
       if (usersMap.size === lastCount) {
         staleCount++;
         if (!didScroll && staleCount === 1) {
-          ILLogger.warn(`El scroll no se movió — el container podría no ser correcto (scrollTop=${scrollContainer.scrollTop})`);
+          LSLogger.warn(`El scroll no se movió — el container podría no ser correcto (scrollTop=${scrollContainer.scrollTop})`);
           // Attempt to find a better scroll container
           for (const div of allDivs) {
             if (div !== scrollContainer && div.scrollHeight > div.clientHeight + 20) {
@@ -570,14 +570,14 @@ const ILScraper = (() => {
               if (div.scrollTop > testPrev) {
                 div.scrollTop = testPrev; // Reset
                 scrollContainer = div;
-                ILLogger.info(`🔄 Cambio de scroll container: scrollHeight=${div.scrollHeight}`);
+                LSLogger.info(`🔄 Cambio de scroll container: scrollHeight=${div.scrollHeight}`);
                 break;
               }
             }
           }
         }
-        ILLogger.debug(`Sin nuevos usuarios (intento ${staleCount}/${MAX_STALE_ROUNDS}) | scroll moved: ${didScroll}`);
-        await ILUtils.sleep(1500);
+        LSLogger.debug(`Sin nuevos usuarios (intento ${staleCount}/${MAX_STALE_ROUNDS}) | scroll moved: ${didScroll}`);
+        await LSUtils.sleep(1500);
       } else {
         staleCount = 0;
         lastCount = usersMap.size;
@@ -585,7 +585,7 @@ const ILScraper = (() => {
     }
 
     const result = Array.from(usersMap.values()).slice(0, maxCount);
-    ILLogger.success(`Extracción completada: ${result.length} usuarios obtenidos`);
+    LSLogger.success(`Extracción completada: ${result.length} usuarios obtenidos`);
     return result;
   }
 
@@ -593,7 +593,7 @@ const ILScraper = (() => {
    * Scrapes visible posts from a profile grid.
    */
   function scrapePostsGrid() {
-    ILLogger.info('Extrayendo publicaciones visibles...');
+    LSLogger.info('Extrayendo publicaciones visibles...');
 
     const posts = [];
     const postLinks = document.querySelectorAll('article a[href*="/p/"], main a[href*="/p/"]');
@@ -610,7 +610,7 @@ const ILScraper = (() => {
       });
     });
 
-    ILLogger.info(`${posts.length} publicaciones extraídas del grid`);
+    LSLogger.info(`${posts.length} publicaciones extraídas del grid`);
     return posts;
   }
 
@@ -624,10 +624,10 @@ const ILScraper = (() => {
       'isVerified', 'isPrivate', 'profileUrl', 'scrapedAt'
     ];
 
-    const csv = ILUtils.toCSV(profiles, headers);
+    const csv = LSUtils.toCSV(profiles, headers);
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19);
-    ILUtils.downloadFile(csv, `instaleads_perfiles_${timestamp}.csv`, 'text/csv');
-    ILLogger.success(`Exportación CSV: ${profiles.length} perfiles`);
+    LSUtils.downloadFile(csv, `Leadstagram_perfiles_${timestamp}.csv`, 'text/csv');
+    LSLogger.success(`Exportación CSV: ${profiles.length} perfiles`);
   }
 
   /**
@@ -635,10 +635,10 @@ const ILScraper = (() => {
    */
   function exportFollowerListCSV(users) {
     const headers = ['username', 'profileUrl', 'source', 'extractedAt'];
-    const csv = ILUtils.toCSV(users, headers);
+    const csv = LSUtils.toCSV(users, headers);
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19);
-    ILUtils.downloadFile(csv, `instaleads_lista_${timestamp}.csv`, 'text/csv');
-    ILLogger.success(`Exportación CSV: ${users.length} usuarios`);
+    LSUtils.downloadFile(csv, `Leadstagram_lista_${timestamp}.csv`, 'text/csv');
+    LSLogger.success(`Exportación CSV: ${users.length} usuarios`);
   }
 
   // Keep backward compat
@@ -656,3 +656,7 @@ const ILScraper = (() => {
   };
 
 })();
+
+
+
+

@@ -1,17 +1,18 @@
 /**
- * LeadsGram — Constants & Configuration
+ * Leadstagram — Constants & Configuration
  * 
  * All Instagram DOM selectors and configuration values are centralized here.
  * Selectors prioritize aria-labels and structural patterns over CSS class names
  * since Instagram frequently changes generated class names.
  */
 
-const IL_CONSTANTS = {
+const LS_CONSTANTS = {
   // ── Extension Metadata ──
   META: {
-    NAME: 'LeadsGram',
+    NAME: 'Leadstagram',
     VERSION: '1.2.2',
-    PREFIX: 'il-',
+    PREFIX: 'ls-',
+    URL: 'https://leadstagram.net',
   },
 
   // ── Page Context Patterns ──
@@ -166,14 +167,14 @@ const IL_CONSTANTS = {
 
   // ── Storage Keys ──
   STORAGE: {
-    SETTINGS: 'il_settings',
-    SESSION: 'il_session',
-    DAILY_STATS: 'il_daily_stats',
-    TEMPLATES: 'il_templates',
-    SCRAPED_DATA: 'il_scraped_data',
-    LOGS: 'il_logs',
-    AUTH_TOKEN: 'il_auth_token',
-    USER_PLAN: 'il_user_plan',
+    SETTINGS: 'ls_settings',
+    SESSION: 'ls_session',
+    DAILY_STATS: 'ls_daily_stats',
+    TEMPLATES: 'ls_templates',
+    SCRAPED_DATA: 'ls_scraped_data',
+    LOGS: 'ls_logs',
+    AUTH_TOKEN: 'ls_auth_token',
+    USER_PLAN: 'ls_user_plan',
   },
 
   // ── Default Settings ──
@@ -245,4 +246,8 @@ const IL_CONSTANTS = {
 };
 
 // Freeze to prevent accidental modification
-Object.freeze(IL_CONSTANTS);
+Object.freeze(LS_CONSTANTS);
+
+
+
+

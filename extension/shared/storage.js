@@ -1,11 +1,11 @@
 /**
- * InstaLeads Pro — Storage Manager
+ * Leadstagram Pro — Storage Manager
  * 
  * Wrapper around chrome.storage.local with defaults management,
  * typed getters/setters, and migration support.
  */
 
-const ILStorage = (() => {
+const LSStorage = (() => {
 
   /**
    * Gets a value from chrome.storage.local
@@ -28,7 +28,7 @@ const ILStorage = (() => {
     try {
       await chrome.storage.local.set({ [key]: value });
     } catch (e) {
-      ILLogger.error(`Error escribiendo storage [${key}]`, e.message);
+      LSLogger.error(`Error escribiendo storage [${key}]`, e.message);
     }
   }
 
@@ -39,7 +39,7 @@ const ILStorage = (() => {
     try {
       await chrome.storage.local.remove(key);
     } catch (e) {
-      ILLogger.error(`Error eliminando storage [${key}]`, e.message);
+      LSLogger.error(`Error eliminando storage [${key}]`, e.message);
     }
   }
 
@@ -50,7 +50,7 @@ const ILStorage = (() => {
     try {
       return await chrome.storage.local.get(null);
     } catch (e) {
-      ILLogger.error('Error leyendo todo el storage', e.message);
+      LSLogger.error('Error leyendo todo el storage', e.message);
       return {};
     }
   }
@@ -61,9 +61,9 @@ const ILStorage = (() => {
   async function clearAll() {
     try {
       await chrome.storage.local.clear();
-      ILLogger.info('Storage limpiado completamente');
+      LSLogger.info('Storage limpiado completamente');
     } catch (e) {
-      ILLogger.error('Error limpiando storage', e.message);
+      LSLogger.error('Error limpiando storage', e.message);
     }
   }
 
@@ -73,14 +73,14 @@ const ILStorage = (() => {
    * Get/Set user settings (merged with defaults)
    */
   async function getSettings() {
-    const saved = await get(IL_CONSTANTS.STORAGE.SETTINGS, {});
-    return { ...IL_CONSTANTS.DEFAULTS.settings, ...saved };
+    const saved = await get(LS_CONSTANTS.STORAGE.SETTINGS, {});
+    return { ...LS_CONSTANTS.DEFAULTS.settings, ...saved };
   }
 
   async function setSettings(settings) {
     const current = await getSettings();
     const merged = { ...current, ...settings };
-    await set(IL_CONSTANTS.STORAGE.SETTINGS, merged);
+    await set(LS_CONSTANTS.STORAGE.SETTINGS, merged);
     return merged;
   }
 
@@ -88,13 +88,13 @@ const ILStorage = (() => {
    * Get/Set daily stats (auto-resets if date changed)
    */
   async function getDailyStats() {
-    const today = ILUtils.getTodayKey();
-    const stats = await get(IL_CONSTANTS.STORAGE.DAILY_STATS, { ...IL_CONSTANTS.DEFAULTS.dailyStats });
+    const today = LSUtils.getTodayKey();
+    const stats = await get(LS_CONSTANTS.STORAGE.DAILY_STATS, { ...LS_CONSTANTS.DEFAULTS.dailyStats });
 
     // Reset if new day
     if (stats.date !== today) {
-      const fresh = { ...IL_CONSTANTS.DEFAULTS.dailyStats, date: today };
-      await set(IL_CONSTANTS.STORAGE.DAILY_STATS, fresh);
+      const fresh = { ...LS_CONSTANTS.DEFAULTS.dailyStats, date: today };
+      await set(LS_CONSTANTS.STORAGE.DAILY_STATS, fresh);
       return fresh;
     }
 
@@ -104,7 +104,7 @@ const ILStorage = (() => {
   async function incrementDailyStat(field, amount = 1) {
     const stats = await getDailyStats();
     stats[field] = (stats[field] || 0) + amount;
-    await set(IL_CONSTANTS.STORAGE.DAILY_STATS, stats);
+    await set(LS_CONSTANTS.STORAGE.DAILY_STATS, stats);
     return stats;
   }
 
@@ -117,7 +117,7 @@ const ILStorage = (() => {
     if (stats.errorTimestamps.length > 10) {
       stats.errorTimestamps = stats.errorTimestamps.slice(-10);
     }
-    await set(IL_CONSTANTS.STORAGE.DAILY_STATS, stats);
+    await set(LS_CONSTANTS.STORAGE.DAILY_STATS, stats);
     return stats;
   }
 
@@ -125,18 +125,18 @@ const ILStorage = (() => {
    * Get/Set message templates
    */
   async function getTemplates() {
-    return await get(IL_CONSTANTS.STORAGE.TEMPLATES, IL_CONSTANTS.DEFAULTS.templates);
+    return await get(LS_CONSTANTS.STORAGE.TEMPLATES, LS_CONSTANTS.DEFAULTS.templates);
   }
 
   async function setTemplates(templates) {
-    await set(IL_CONSTANTS.STORAGE.TEMPLATES, templates);
+    await set(LS_CONSTANTS.STORAGE.TEMPLATES, templates);
   }
 
   /**
    * Add scraped profile data
    */
   async function addScrapedProfile(profileData) {
-    const profiles = await get(IL_CONSTANTS.STORAGE.SCRAPED_DATA, []);
+    const profiles = await get(LS_CONSTANTS.STORAGE.SCRAPED_DATA, []);
     // Check if profile already exists, update if so
     const existingIdx = profiles.findIndex(p => p.username === profileData.username);
     if (existingIdx >= 0) {
@@ -144,16 +144,16 @@ const ILStorage = (() => {
     } else {
       profiles.push({ ...profileData, scrapedAt: new Date().toISOString() });
     }
-    await set(IL_CONSTANTS.STORAGE.SCRAPED_DATA, profiles);
+    await set(LS_CONSTANTS.STORAGE.SCRAPED_DATA, profiles);
     return profiles;
   }
 
   async function getScrapedProfiles() {
-    return await get(IL_CONSTANTS.STORAGE.SCRAPED_DATA, []);
+    return await get(LS_CONSTANTS.STORAGE.SCRAPED_DATA, []);
   }
 
   async function clearScrapedProfiles() {
-    await set(IL_CONSTANTS.STORAGE.SCRAPED_DATA, []);
+    await set(LS_CONSTANTS.STORAGE.SCRAPED_DATA, []);
   }
 
   return {
@@ -175,3 +175,7 @@ const ILStorage = (() => {
   };
 
 })();
+
+
+
+

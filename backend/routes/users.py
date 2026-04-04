@@ -1,5 +1,5 @@
 """
-InstaLeads Pro — User Routes
+Leadstagram Pro — User Routes
 """
 
 from fastapi import APIRouter, Depends
@@ -40,3 +40,5 @@ async def get_user_plan(user: dict = Depends(get_current_user)):
             "followersPerScrape": 500,
         }
     )
+
+

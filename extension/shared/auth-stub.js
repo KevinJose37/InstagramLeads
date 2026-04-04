@@ -1,5 +1,5 @@
 /**
- * InstaLeads Pro — Auth Stub
+ * Leadstagram Pro — Auth Stub
  * 
  * Stub module for future authentication integration.
  * Currently operates in "developer mode" — all features unlocked.
@@ -15,13 +15,13 @@ const ILAuth = (() => {
    */
   async function login(email, password) {
     if (DEV_MODE) {
-      ILLogger.info('Auth: Modo desarrollador — login simulado');
+      LSLogger.info('Auth: Modo desarrollador — login simulado');
       const mockToken = 'dev_' + btoa(JSON.stringify({
         email,
         plan: 'developer',
         exp: Date.now() + 24 * 60 * 60 * 1000,
       }));
-      await ILStorage.set(IL_CONSTANTS.STORAGE.AUTH_TOKEN, mockToken);
+      await LSStorage.set(LS_CONSTANTS.STORAGE.AUTH_TOKEN, mockToken);
       return { success: true, token: mockToken };
     }
 
@@ -43,7 +43,7 @@ const ILAuth = (() => {
     }
 
     // Future: Real API call
-    // const token = await ILStorage.get(IL_CONSTANTS.STORAGE.AUTH_TOKEN);
+    // const token = await LSStorage.get(LS_CONSTANTS.STORAGE.AUTH_TOKEN);
     // const response = await fetch(API_URL + '/api/validate-token', {
     //   headers: { 'Authorization': `Bearer ${token}` },
     // });
@@ -75,7 +75,7 @@ const ILAuth = (() => {
     }
 
     // Future: Real API call
-    // const token = await ILStorage.get(IL_CONSTANTS.STORAGE.AUTH_TOKEN);
+    // const token = await LSStorage.get(LS_CONSTANTS.STORAGE.AUTH_TOKEN);
     // const response = await fetch(API_URL + '/api/get-user-plan', {
     //   headers: { 'Authorization': `Bearer ${token}` },
     // });
@@ -86,9 +86,9 @@ const ILAuth = (() => {
    * Logout — clears stored token
    */
   async function logout() {
-    await ILStorage.remove(IL_CONSTANTS.STORAGE.AUTH_TOKEN);
-    await ILStorage.remove(IL_CONSTANTS.STORAGE.USER_PLAN);
-    ILLogger.info('Auth: Sesión cerrada');
+    await LSStorage.remove(LS_CONSTANTS.STORAGE.AUTH_TOKEN);
+    await LSStorage.remove(LS_CONSTANTS.STORAGE.USER_PLAN);
+    LSLogger.info('Auth: Sesión cerrada');
   }
 
   /**
@@ -96,7 +96,7 @@ const ILAuth = (() => {
    */
   async function isAuthenticated() {
     if (DEV_MODE) return true;
-    const token = await ILStorage.get(IL_CONSTANTS.STORAGE.AUTH_TOKEN);
+    const token = await LSStorage.get(LS_CONSTANTS.STORAGE.AUTH_TOKEN);
     return !!token;
   }
 
@@ -110,3 +110,7 @@ const ILAuth = (() => {
   };
 
 })();
+
+
+
+

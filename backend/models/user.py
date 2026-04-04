@@ -1,5 +1,5 @@
 """
-InstaLeads Pro — Database Models (Stub)
+Leadstagram Pro — Database Models (Stub)
 """
 
 from datetime import datetime
@@ -74,3 +74,5 @@ PLANS = {
         price_monthly=0.0,
     ),
 }
+
+

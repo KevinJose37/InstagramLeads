@@ -1,5 +1,5 @@
 """
-InstaLeads Pro — Auth Routes
+Leadstagram Pro — Auth Routes
 """
 
 from fastapi import APIRouter, HTTPException, Depends, status
@@ -67,3 +67,5 @@ async def validate_token(user: dict = Depends(get_current_user)):
         plan=user.get("plan", "free"),
         email=user.get("email", "")
     )
+
+

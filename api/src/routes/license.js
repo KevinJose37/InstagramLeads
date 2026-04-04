@@ -64,3 +64,5 @@ router.get('/verify', authMiddleware, async (req, res) => {
 });
 
 module.exports = router;
+
+

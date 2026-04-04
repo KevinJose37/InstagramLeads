@@ -1,5 +1,5 @@
 """
-InstaLeads Pro — JWT Authentication Middleware
+Leadstagram Pro — JWT Authentication Middleware
 """
 
 from fastapi import HTTPException, status, Depends
@@ -36,3 +36,5 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido"
         )
+
+

@@ -70,13 +70,13 @@ async function main() {
   console.log('✅ Plans created:', { basic: basic.id, pro: pro.id, ultra: ultra.id });
 
   // ── Create Default Admin User ──
-  const passwordHash = await bcrypt.hash('LeadsGram2024!', 12);
+  const passwordHash = await bcrypt.hash('Leadstagram2024!', 12);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@leadsgram.com' },
+    where: { email: 'admin@leadstagram.com' },
     update: {},
     create: {
-      email: 'admin@leadsgram.com',
+      email: 'admin@leadstagram.com',
       passwordHash,
       name: 'Admin',
     },
@@ -105,7 +105,7 @@ async function main() {
     });
   }
 
-  console.log('✅ Admin user created: admin@leadsgram.com / LeadsGram2024!');
+  console.log('✅ Admin user created: admin@leadstagram.com / Leadstagram2024!');
   console.log('✅ Subscription: Ultra plan (1 year)');
 }
 
@@ -115,3 +115,5 @@ main()
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
+
+

@@ -1,5 +1,5 @@
 """
-InstaLeads Pro — Backend API (Stub)
+Leadstagram Pro — Backend API (Stub)
 
 FastAPI application with authentication endpoints.
 Currently in stub mode — not connected to the extension.
@@ -15,8 +15,8 @@ from routes.auth import router as auth_router
 from routes.users import router as users_router
 
 app = FastAPI(
-    title="InstaLeads Pro API",
-    description="API backend para InstaLeads Pro — Generación de leads en Instagram",
+    title="Leadstagram Pro API",
+    description="API backend para Leadstagram Pro — Generación de leads en Instagram",
     version="1.0.0",
 )
 
@@ -37,7 +37,7 @@ app.include_router(users_router, prefix="/api", tags=["Users"])
 @app.get("/")
 async def root():
     return {
-        "name": "InstaLeads Pro API",
+        "name": "Leadstagram Pro API",
         "version": "1.0.0",
         "status": "stub",
         "message": "Backend en modo stub. No conectado a la extensión."
@@ -47,3 +47,5 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok", "timestamp": datetime.utcnow().isoformat()}
+
+

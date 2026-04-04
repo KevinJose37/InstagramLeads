@@ -1,5 +1,5 @@
 /**
- * LeadsGram — Main Content Script
+ * Leadstagram — Main Content Script
  * 
  * Entry point injected into Instagram pages.
  * Initializes all modules and injects the floating panel UI.
@@ -9,12 +9,12 @@
   'use strict';
 
   // Prevent double initialization
-  if (window.__INSTALEADS_INITIALIZED) return;
-  window.__INSTALEADS_INITIALIZED = true;
+  if (window.__Leadstagram_INITIALIZED) return;
+  window.__Leadstagram_INITIALIZED = true;
 
-  ILLogger.info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  ILLogger.info(`${IL_CONSTANTS.META.NAME} v${IL_CONSTANTS.META.VERSION}`);
-  ILLogger.info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  LSLogger.info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  LSLogger.info(`${LS_CONSTANTS.META.NAME} v${LS_CONSTANTS.META.VERSION}`);
+  LSLogger.info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
   // ── Inject Google Fonts ──
   const fontLink = document.createElement('link');
@@ -23,16 +23,16 @@
   document.head.appendChild(fontLink);
 
   // ── Start Context Monitoring ──
-  ILContextDetector.startMonitoring();
+  LSContextDetector.startMonitoring();
 
   // ── Initialize Anti-Block ──
-  ILAntiBlock.startSession();
+  LSAntiBlock.startSession();
 
   // ── Build & Inject Panel UI ──
   const panel = _buildPanel();
   document.body.appendChild(panel);
 
-  ILLogger.success('Panel flotante inyectado correctamente');
+  LSLogger.success('Panel flotante inyectado correctamente');
 
   // ── Setup Message Listeners ──
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -41,24 +41,24 @@
   });
 
   // ── Context Change Handler ──
-  ILContextDetector.onChange((newCtx, oldCtx) => {
+  LSContextDetector.onChange((newCtx, oldCtx) => {
     _updatePanelContext(newCtx);
   });
 
-  _updatePanelContext(ILContextDetector.getContext());
+  _updatePanelContext(LSContextDetector.getContext());
 
   // ── RPA State Change Handler ──
-  ILRPAEngine.onStateChange((payload) => {
+  LSRPAEngine.onStateChange((payload) => {
     _updatePanelState(payload);
   });
 
   // ── Anti-Block Event Handler ──
-  ILAntiBlock.onEvent((event, data) => {
+  LSAntiBlock.onEvent((event, data) => {
     _handleAntiBlockEvent(event, data);
   });
 
   // ── Logger listener for panel logs ──
-  ILLogger.onLog((entry) => {
+  LSLogger.onLog((entry) => {
     if (entry.type === 'clear') {
       _clearPanelLogs();
     } else {
@@ -67,45 +67,45 @@
   });
 
   // ── Check for pending tasks from previous page navigation ──
-  const pendingTasks = await ILRPAEngine.loadPendingTasks();
+  const pendingTasks = await LSRPAEngine.loadPendingTasks();
   if (pendingTasks.length > 0) {
-    ILLogger.info(`♻️ Reanudando ${pendingTasks.length} tareas pendientes...`);
+    LSLogger.info(`♻️ Reanudando ${pendingTasks.length} tareas pendientes...`);
     _showRPAControls();
     // Wait for page to fully load before resuming
     await new Promise(resolve => setTimeout(resolve, 5000));
-    ILRPAEngine.addTasks(pendingTasks);
-    ILRPAEngine.start();
+    LSRPAEngine.addTasks(pendingTasks);
+    LSRPAEngine.start();
   }
 
   // ── Check for pending jobs (separate from RPA tasks) ──
   const hasCommentJob = await _resumeCommentJob();
-  if (hasCommentJob) ILLogger.info('♻️ Trabajo de comentarios reanudado tras navegación');
+  if (hasCommentJob) LSLogger.info('♻️ Trabajo de comentarios reanudado tras navegación');
 
   const hasLikeJob = await _resumeAutoLikeJob();
-  if (hasLikeJob) ILLogger.info('♻️ Trabajo de likes reanudado tras navegación');
+  if (hasLikeJob) LSLogger.info('♻️ Trabajo de likes reanudado tras navegación');
 
   // [DISABLED] Close Friends feature temporarily disabled
   // const hasCFJob = await _resumeCloseFriendsJob();
-  // if (hasCFJob) ILLogger.info('♻️ Trabajo de close friends reanudado tras navegación');
+  // if (hasCFJob) LSLogger.info('♻️ Trabajo de close friends reanudado tras navegación');
 
   // Story jobs resume differently — they execute on the home page
-  const storyData = await new Promise(r => chrome.storage.local.get('il_story_job', r));
-  if (storyData.il_story_job) {
+  const storyData = await new Promise(r => chrome.storage.local.get('LS_story_job', r));
+  if (storyData.LS_story_job) {
     try {
-      const storyJob = JSON.parse(storyData.il_story_job);
+      const storyJob = JSON.parse(storyData.LS_story_job);
       if (window.location.pathname === '/') {
-        ILLogger.info('♻️ Reanudando interacción con historias...');
-        const pf = document.querySelector('#il-story-progress-fill');
-        const pt = document.querySelector('#il-story-progress-text');
-        const pc = document.querySelector('#il-story-progress-container');
+        LSLogger.info('♻️ Reanudando interacción con historias...');
+        const pf = document.querySelector('#ls-story-progress-fill');
+        const pt = document.querySelector('#ls-story-progress-text');
+        const pc = document.querySelector('#ls-story-progress-container');
         if (pc) pc.style.display = 'block';
-        setTimeout(() => { const t = document.querySelector('.il-tab[data-tab="actions"]'); if (t) t.click(); }, 500);
+        setTimeout(() => { const t = document.querySelector('.ls-tab[data-tab="actions"]'); if (t) t.click(); }, 500);
         await _executeStoryInteraction(storyJob.maxStories, pf, pt);
       }
-    } catch (e) { chrome.storage.local.remove('il_story_job'); }
+    } catch (e) { chrome.storage.local.remove('LS_story_job'); }
   }
 
-  ILLogger.success('LeadsGram inicializado correctamente 🚀');
+  LSLogger.success('Leadstagram inicializado correctamente 🚀');
 
   // ══════════════════════════════════════
   // Panel Builder
@@ -113,409 +113,409 @@
 
   function _buildPanel() {
     const container = document.createElement('div');
-    container.id = 'il-panel-root';
+    container.id = 'ls-panel-root';
     container.innerHTML = _getPanelHTML();
     _attachPanelEvents(container);
-    _makeDraggable(container.querySelector('#il-panel'));
+    _makeDraggable(container.querySelector('#ls-panel'));
     return container;
   }
 
-  const IL_API_URL = 'http://217.216.85.110:4000';
+  const LS_API_URL = 'http://217.216.85.110:4000';
 
   function _getPanelHTML() {
     return `
-    <div id="il-panel" class="il-panel">
+    <div id="ls-panel" class="ls-panel">
 
       <!-- ═══ LOGIN SCREEN ═══ -->
-      <div id="il-login-screen" class="il-login-screen">
-        <div class="il-login-logo">
+      <div id="ls-login-screen" class="ls-login-screen">
+        <div class="ls-login-logo">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#lg-grad)" stroke-width="1.5"><defs><linearGradient id="lg-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366F1"/><stop offset="100%" stop-color="#06B6D4"/></linearGradient></defs><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span class="il-login-brand">LeadsGram</span>
+          <span class="ls-login-brand">Leadstagram</span>
         </div>
-        <p class="il-login-subtitle">Inicia sesión para usar la extensión</p>
-        <div class="il-login-form">
-          <div class="il-form-group">
-            <label class="il-label">Email</label>
-            <input type="email" id="il-login-email" class="il-input" placeholder="tu@email.com" autocomplete="email" />
+        <p class="ls-login-subtitle">Inicia sesión para usar la extensión</p>
+        <div class="ls-login-form">
+          <div class="ls-form-group">
+            <label class="ls-label">Email</label>
+            <input type="email" id="ls-login-email" class="ls-input" placeholder="tu@email.com" autocomplete="email" />
           </div>
-          <div class="il-form-group">
-            <label class="il-label">Contraseña</label>
-            <input type="password" id="il-login-password" class="il-input" placeholder="••••••••" autocomplete="current-password" />
+          <div class="ls-form-group">
+            <label class="ls-label">Contraseña</label>
+            <input type="password" id="ls-login-password" class="ls-input" placeholder="••••••••" autocomplete="current-password" />
           </div>
-          <div id="il-login-error" class="il-login-error" style="display:none;"></div>
-          <button id="il-btn-login" class="il-btn il-btn-primary il-btn-full">Iniciar Sesión</button>
+          <div id="ls-login-error" class="ls-login-error" style="display:none;"></div>
+          <button id="ls-btn-login" class="ls-btn ls-btn-primary ls-btn-full">Iniciar Sesión</button>
         </div>
-        <div class="il-login-footer">
-          <span class="il-text-tertiary">¿No tienes cuenta? <a href="https://leadsgram.com" target="_blank" class="il-login-link">Adquirir plan</a></span>
+        <div class="ls-login-footer">
+          <span class="ls-text-tertiary">¿No tienes cuenta? <a href="https://leadstagram.net" target="_blank" class="ls-login-link">Adquirir plan</a></span>
         </div>
       </div>
 
       <!-- ═══ MAIN PANEL (hidden until auth) ═══ -->
-      <div id="il-main-panel" style="display:none;">
+      <div id="ls-main-panel" style="display:none;">
       <!-- Header -->
-      <div id="il-panel-header" class="il-panel-header">
-        <div class="il-panel-header-left">
-          <div class="il-status-dot" id="il-status-dot"></div>
-          <span class="il-panel-title">LeadsGram</span>
+      <div id="ls-panel-header" class="ls-panel-header">
+        <div class="ls-panel-header-left">
+          <div class="ls-status-dot" id="ls-status-dot"></div>
+          <span class="ls-panel-title">Leadstagram</span>
         </div>
-        <div class="il-panel-header-right">
-          <button id="il-btn-settings-toggle" class="il-header-btn il-header-btn-settings" title="Configuración">
+        <div class="ls-panel-header-right">
+          <button id="ls-btn-settings-toggle" class="ls-header-btn ls-header-btn-settings" title="Configuración">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
-          <button id="il-btn-minimize" class="il-header-btn" title="Minimizar">
+          <button id="ls-btn-minimize" class="ls-header-btn" title="Minimizar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
           </button>
-          <button id="il-btn-close" class="il-header-btn" title="Cerrar panel">
+          <button id="ls-btn-close" class="ls-header-btn" title="Cerrar panel">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
       </div>
 
       <!-- Context Bar -->
-      <div id="il-context-bar" class="il-context-bar">
+      <div id="ls-context-bar" class="ls-context-bar">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-        <span id="il-context-text">Detectando contexto...</span>
+        <span id="ls-context-text">Detectando contexto...</span>
       </div>
 
       <!-- Navigation Pills -->
-      <div class="il-nav">
-        <button class="il-nav-pill active" data-tab="dashboard">
+      <div class="ls-nav">
+        <button class="ls-nav-pill active" data-tab="dashboard">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
           Panel
         </button>
-        <button class="il-nav-pill" data-tab="campaigns">
+        <button class="ls-nav-pill" data-tab="campaigns">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           Campañas
         </button>
-        <button class="il-nav-pill" data-tab="logs">
+        <button class="ls-nav-pill" data-tab="logs">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
           Actividad
         </button>
         <!-- Hidden compatibility tabs for resume functions -->
-        <button class="il-tab" data-tab="actions" style="display:none !important;"></button>
-        <button class="il-tab" data-tab="messaging" style="display:none !important;"></button>
+        <button class="ls-tab" data-tab="actions" style="display:none !important;"></button>
+        <button class="ls-tab" data-tab="messaging" style="display:none !important;"></button>
       </div>
 
       <!-- Tab Content -->
-      <div class="il-tab-content">
+      <div class="ls-tab-content">
 
         <!-- ═══ Dashboard ═══ -->
-        <div id="il-tab-dashboard" class="il-tab-pane active">
+        <div id="ls-tab-dashboard" class="ls-tab-pane active">
           <!-- Profile Card — Inline single row -->
-          <div id="il-profile-card" class="il-profile-inline" style="display:none;">
-            <img id="il-profile-avatar" class="il-avatar-sm" src="" alt="Avatar"/>
-            <div class="il-profile-inline-info">
-              <span id="il-profile-name" class="il-profile-inline-name">—</span>
-              <span id="il-verified-badge" class="il-badge-verified" style="display:none">✓</span>
+          <div id="ls-profile-card" class="ls-profile-inline" style="display:none;">
+            <img id="ls-profile-avatar" class="ls-avatar-sm" src="" alt="Avatar"/>
+            <div class="ls-profile-inline-info">
+              <span id="ls-profile-name" class="ls-profile-inline-name">—</span>
+              <span id="ls-verified-badge" class="ls-badge-verified" style="display:none">✓</span>
             </div>
-            <div class="il-profile-inline-stats">
-              <span><strong id="il-stat-followers">—</strong> Followers</span>
-              <span class="il-profile-inline-sep">|</span>
-              <span><strong id="il-stat-following">—</strong> Following</span>
+            <div class="ls-profile-inline-stats">
+              <span><strong id="ls-stat-followers">—</strong> Followers</span>
+              <span class="ls-profile-inline-sep">|</span>
+              <span><strong id="ls-stat-following">—</strong> Following</span>
             </div>
             <!-- Hidden elements for backward compat -->
-            <span id="il-profile-fullname" style="display:none;"></span>
-            <span id="il-stat-posts" style="display:none;"></span>
-            <div id="il-profile-bio" style="display:none;"></div>
+            <span id="ls-profile-fullname" style="display:none;"></span>
+            <span id="ls-stat-posts" style="display:none;"></span>
+            <div id="ls-profile-bio" style="display:none;"></div>
           </div>
 
           <!-- Tools — Horizontal full-width cards (Option B) -->
-          <div class="il-section">
-            <div class="il-tools-list">
-              <button class="il-tool-row" data-campaign="messaging">
-                <span class="il-tool-row-icon il-icon-indigo">📨</span>
-                <div class="il-tool-row-info">
-                  <span class="il-tool-row-name">Centro de Mensajería</span>
-                  <span class="il-tool-row-desc">DMs a Followers/Following</span>
+          <div class="ls-section">
+            <div class="ls-tools-list">
+              <button class="ls-tool-row" data-campaign="messaging">
+                <span class="ls-tool-row-icon ls-icon-indigo">📨</span>
+                <div class="ls-tool-row-info">
+                  <span class="ls-tool-row-name">Centro de Mensajería</span>
+                  <span class="ls-tool-row-desc">DMs a Followers/Following</span>
                 </div>
-                <span class="il-tool-row-arrow">→</span>
+                <span class="ls-tool-row-arrow">→</span>
               </button>
-              <button class="il-tool-row" data-campaign="follow">
-                <span class="il-tool-row-icon il-icon-cyan">👥</span>
-                <div class="il-tool-row-info">
-                  <span class="il-tool-row-name">Seguir / Dejar de seguir</span>
-                  <span class="il-tool-row-desc">Gestionar seguimientos</span>
+              <button class="ls-tool-row" data-campaign="follow">
+                <span class="ls-tool-row-icon ls-icon-cyan">👥</span>
+                <div class="ls-tool-row-info">
+                  <span class="ls-tool-row-name">Seguir / Dejar de seguir</span>
+                  <span class="ls-tool-row-desc">Gestionar seguimientos</span>
                 </div>
-                <span class="il-tool-row-arrow">→</span>
+                <span class="ls-tool-row-arrow">→</span>
               </button>
-              <button class="il-tool-row" data-campaign="comments">
-                <span class="il-tool-row-icon il-icon-teal">💬</span>
-                <div class="il-tool-row-info">
-                  <span class="il-tool-row-name">Comentarios IA</span>
-                  <span class="il-tool-row-desc">Comentar posts automáticamente</span>
+              <button class="ls-tool-row" data-campaign="comments">
+                <span class="ls-tool-row-icon ls-icon-teal">💬</span>
+                <div class="ls-tool-row-info">
+                  <span class="ls-tool-row-name">Comentarios IA</span>
+                  <span class="ls-tool-row-desc">Comentar posts automáticamente</span>
                 </div>
-                <span class="il-tool-row-arrow">→</span>
+                <span class="ls-tool-row-arrow">→</span>
               </button>
-              <button class="il-tool-row" data-campaign="likes">
-                <span class="il-tool-row-icon il-icon-pink">❤️</span>
-                <div class="il-tool-row-info">
-                  <span class="il-tool-row-name">Me gusta automático</span>
-                  <span class="il-tool-row-desc">Likear posts de perfiles</span>
+              <button class="ls-tool-row" data-campaign="likes">
+                <span class="ls-tool-row-icon ls-icon-pink">❤️</span>
+                <div class="ls-tool-row-info">
+                  <span class="ls-tool-row-name">Me gusta automático</span>
+                  <span class="ls-tool-row-desc">Likear posts de perfiles</span>
                 </div>
-                <span class="il-tool-row-arrow">→</span>
+                <span class="ls-tool-row-arrow">→</span>
               </button>
-              <button class="il-tool-row" data-campaign="stories">
-                <span class="il-tool-row-icon il-icon-purple">📖</span>
-                <div class="il-tool-row-info">
-                  <span class="il-tool-row-name">Interacción Historias</span>
-                  <span class="il-tool-row-desc">Like a stories del feed</span>
+              <button class="ls-tool-row" data-campaign="stories">
+                <span class="ls-tool-row-icon ls-icon-purple">📖</span>
+                <div class="ls-tool-row-info">
+                  <span class="ls-tool-row-name">Interacción Historias</span>
+                  <span class="ls-tool-row-desc">Like a stories del feed</span>
                 </div>
-                <span class="il-tool-row-arrow">→</span>
+                <span class="ls-tool-row-arrow">→</span>
               </button>
             </div>
           </div>
 
           <!-- RPA Controls (shown when campaign running) -->
-          <div id="il-rpa-controls" class="il-section" style="display:none;">
-            <div class="il-section-title">⚙️ Motor RPA</div>
-            <div class="il-rpa-status">
-              <div class="il-progress-bar"><div id="il-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-rpa-status-text" class="il-text-secondary">Inactivo</span>
+          <div id="ls-rpa-controls" class="ls-section" style="display:none;">
+            <div class="ls-section-title">⚙️ Motor RPA</div>
+            <div class="ls-rpa-status">
+              <div class="ls-progress-bar"><div id="ls-progress-fill" class="ls-progress-fill" style="width:0%"></div></div>
+              <span id="ls-rpa-status-text" class="ls-text-secondary">Inactivo</span>
             </div>
-            <div class="il-rpa-buttons">
-              <button id="il-btn-rpa-pause" class="il-btn il-btn-warning" disabled>⏸ Pausar</button>
-              <button id="il-btn-rpa-resume" class="il-btn il-btn-success" disabled>▶ Reanudar</button>
-              <button id="il-btn-rpa-stop" class="il-btn il-btn-danger" disabled>⏹ Detener</button>
+            <div class="ls-rpa-buttons">
+              <button id="ls-btn-rpa-pause" class="ls-btn ls-btn-warning" disabled>⏸ Pausar</button>
+              <button id="ls-btn-rpa-resume" class="ls-btn ls-btn-success" disabled>▶ Reanudar</button>
+              <button id="ls-btn-rpa-stop" class="ls-btn ls-btn-danger" disabled>⏹ Detener</button>
             </div>
           </div>
 
           <!-- Stats — Compact bottom row -->
-          <div class="il-section">
-            <div class="il-section-title">ESTADÍSTICAS DEL DÍA</div>
-            <div class="il-stats-row">
-              <div class="il-stat-mini">
-                <span class="il-stat-mini-badge il-badge-primary">⚡</span>
-                <div class="il-stat-mini-data"><span id="il-stat-daily-actions" class="il-stat-mini-value">0/150</span><span class="il-stat-mini-label">Acciones</span></div>
+          <div class="ls-section">
+            <div class="ls-section-title">ESTADÍSTICAS DEL DÍA</div>
+            <div class="ls-stats-row">
+              <div class="ls-stat-mini">
+                <span class="ls-stat-mini-badge ls-badge-primary">⚡</span>
+                <div class="ls-stat-mini-data"><span id="ls-stat-daily-actions" class="ls-stat-mini-value">0/150</span><span class="ls-stat-mini-label">Acciones</span></div>
               </div>
-              <div class="il-stat-mini">
-                <span class="il-stat-mini-badge il-badge-accent">✉️</span>
-                <div class="il-stat-mini-data"><span id="il-stat-daily-dms" class="il-stat-mini-value">0/30</span><span class="il-stat-mini-label">DMs</span></div>
+              <div class="ls-stat-mini">
+                <span class="ls-stat-mini-badge ls-badge-accent">✉️</span>
+                <div class="ls-stat-mini-data"><span id="ls-stat-daily-dms" class="ls-stat-mini-value">0/30</span><span class="ls-stat-mini-label">DMs</span></div>
               </div>
-              <div class="il-stat-mini">
-                <span class="il-stat-mini-badge il-badge-info">📊</span>
-                <div class="il-stat-mini-data"><span id="il-stat-daily-profiles" class="il-stat-mini-value">0</span><span class="il-stat-mini-label">Perfiles</span></div>
+              <div class="ls-stat-mini">
+                <span class="ls-stat-mini-badge ls-badge-info">📊</span>
+                <div class="ls-stat-mini-data"><span id="ls-stat-daily-profiles" class="ls-stat-mini-value">0</span><span class="ls-stat-mini-label">Perfiles</span></div>
               </div>
             </div>
           </div>
 
           <!-- Hidden safety elements for backward compat -->
-          <div id="il-safety-label" style="display:none;">Excelente</div>
-          <div id="il-safety-fill" style="display:none;"></div>
+          <div id="ls-safety-label" style="display:none;">Excelente</div>
+          <div id="ls-safety-fill" style="display:none;"></div>
         </div>
 
         <!-- ═══ Campaigns ═══ -->
-        <div id="il-tab-campaigns" class="il-tab-pane">
+        <div id="ls-tab-campaigns" class="ls-tab-pane">
           <!-- Campaign Selector -->
-          <div id="il-campaign-selector" class="il-campaign-selector">
-            <button class="il-campaign-card" data-campaign="messaging">
-              <span class="il-campaign-card-icon">📨</span>
-              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Envío de DMs</span><span class="il-campaign-card-desc">Mensajes masivos personalizados con IA</span></div>
-              <span class="il-campaign-card-arrow">→</span>
+          <div id="ls-campaign-selector" class="ls-campaign-selector">
+            <button class="ls-campaign-card" data-campaign="messaging">
+              <span class="ls-campaign-card-icon">📨</span>
+              <div class="ls-campaign-card-info"><span class="ls-campaign-card-name">Envío de DMs</span><span class="ls-campaign-card-desc">Mensajes masivos personalizados con IA</span></div>
+              <span class="ls-campaign-card-arrow">→</span>
             </button>
-            <button class="il-campaign-card" data-campaign="follow">
-              <span class="il-campaign-card-icon">👥</span>
-              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Seguir / Dejar de seguir</span><span class="il-campaign-card-desc">Gestionar seguimientos masivos</span></div>
-              <span class="il-campaign-card-arrow">→</span>
+            <button class="ls-campaign-card" data-campaign="follow">
+              <span class="ls-campaign-card-icon">👥</span>
+              <div class="ls-campaign-card-info"><span class="ls-campaign-card-name">Seguir / Dejar de seguir</span><span class="ls-campaign-card-desc">Gestionar seguimientos masivos</span></div>
+              <span class="ls-campaign-card-arrow">→</span>
             </button>
-            <button class="il-campaign-card" data-campaign="comments">
-              <span class="il-campaign-card-icon">💬</span>
-              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Comentarios IA</span><span class="il-campaign-card-desc">Comentar posts automáticamente</span></div>
-              <span class="il-campaign-card-arrow">→</span>
+            <button class="ls-campaign-card" data-campaign="comments">
+              <span class="ls-campaign-card-icon">💬</span>
+              <div class="ls-campaign-card-info"><span class="ls-campaign-card-name">Comentarios IA</span><span class="ls-campaign-card-desc">Comentar posts automáticamente</span></div>
+              <span class="ls-campaign-card-arrow">→</span>
             </button>
-            <button class="il-campaign-card" data-campaign="likes">
-              <span class="il-campaign-card-icon">❤️</span>
-              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Me gusta automático</span><span class="il-campaign-card-desc">Likear posts de perfiles</span></div>
-              <span class="il-campaign-card-arrow">→</span>
+            <button class="ls-campaign-card" data-campaign="likes">
+              <span class="ls-campaign-card-icon">❤️</span>
+              <div class="ls-campaign-card-info"><span class="ls-campaign-card-name">Me gusta automático</span><span class="ls-campaign-card-desc">Likear posts de perfiles</span></div>
+              <span class="ls-campaign-card-arrow">→</span>
             </button>
-            <button class="il-campaign-card" data-campaign="stories">
-              <span class="il-campaign-card-icon">📖</span>
-              <div class="il-campaign-card-info"><span class="il-campaign-card-name">Interacción con Historias</span><span class="il-campaign-card-desc">Like automático a stories</span></div>
-              <span class="il-campaign-card-arrow">→</span>
+            <button class="ls-campaign-card" data-campaign="stories">
+              <span class="ls-campaign-card-icon">📖</span>
+              <div class="ls-campaign-card-info"><span class="ls-campaign-card-name">Interacción con Historias</span><span class="ls-campaign-card-desc">Like automático a stories</span></div>
+              <span class="ls-campaign-card-arrow">→</span>
             </button>
           </div>
 
           <!-- Wizard: Messaging -->
-          <div id="il-wizard-messaging" class="il-wizard" style="display:none;">
-            <div class="il-wizard-header">
-              <button class="il-wizard-back" data-wizard-close>← Volver</button>
-              <span class="il-wizard-title">📨 Envío de DMs</span>
+          <div id="ls-wizard-messaging" class="ls-wizard" style="display:none;">
+            <div class="ls-wizard-header">
+              <button class="ls-wizard-back" data-wizard-close>← Volver</button>
+              <span class="ls-wizard-title">📨 Envío de DMs</span>
             </div>
-            <div class="il-section">
-              <div class="il-section-title">📍 Cuenta Actual</div>
-              <div class="il-current-account-card">
-                <div class="il-current-account-dot"></div>
-                <span id="il-msg-account-name">Detectando cuenta...</span>
+            <div class="ls-section">
+              <div class="ls-section-title">📍 Cuenta Actual</div>
+              <div class="ls-current-account-card">
+                <div class="ls-current-account-dot"></div>
+                <span id="ls-msg-account-name">Detectando cuenta...</span>
               </div>
             </div>
-            <div class="il-section">
-              <div class="il-section-title">🎯 Destinatarios</div>
-              <div class="il-target-selector">
-                <label class="il-radio-card"><input type="radio" name="il-msg-target" value="followers" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div></label>
-                <label class="il-radio-card"><input type="radio" name="il-msg-target" value="following"><div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div></label>
+            <div class="ls-section">
+              <div class="ls-section-title">🎯 Destinatarios</div>
+              <div class="ls-target-selector">
+                <label class="ls-radio-card"><input type="radio" name="ls-msg-target" value="followers" checked><div class="ls-radio-card-content"><span class="ls-radio-card-icon">👥</span><span class="ls-radio-card-label">Followers</span></div></label>
+                <label class="ls-radio-card"><input type="radio" name="ls-msg-target" value="following"><div class="ls-radio-card-content"><span class="ls-radio-card-icon">➡️</span><span class="ls-radio-card-label">Following</span></div></label>
               </div>
-              <p class="il-text-secondary" style="margin-top:6px;font-size:10px;">La lista se extraerá automáticamente al iniciar el envío.</p>
+              <p class="ls-text-secondary" style="margin-top:6px;font-size:10px;">La lista se extraerá automáticamente al iniciar el envío.</p>
             </div>
-            <div class="il-section">
-              <div class="il-section-title">✉️ Configuración del Mensaje</div>
-              <div class="il-form-group">
-                <label class="il-label">Mensaje base</label>
-                <textarea id="il-msg-base" class="il-textarea" rows="4" placeholder="Escribe el mensaje base. Ej: Hola, vi tu perfil y me interesa tu contenido..."></textarea>
+            <div class="ls-section">
+              <div class="ls-section-title">✉️ Configuración del Mensaje</div>
+              <div class="ls-form-group">
+                <label class="ls-label">Mensaje base</label>
+                <textarea id="ls-msg-base" class="ls-textarea" rows="4" placeholder="Escribe el mensaje base. Ej: Hola, vi tu perfil y me interesa tu contenido..."></textarea>
               </div>
-              <div class="il-form-row">
-                <div class="il-form-group"><label class="il-label">Variaciones</label><input type="number" id="il-msg-variations" class="il-input" value="20" min="1" max="100" /></div>
-                <div class="il-form-group"><label class="il-label">Tono</label><select id="il-msg-tone" class="il-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
+              <div class="ls-form-row">
+                <div class="ls-form-group"><label class="ls-label">Variaciones</label><input type="number" id="ls-msg-variations" class="ls-input" value="20" min="1" max="100" /></div>
+                <div class="ls-form-group"><label class="ls-label">Tono</label><select id="ls-msg-tone" class="ls-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
               </div>
-              <div class="il-form-group"><label class="il-label">Reglas adicionales</label><input type="text" id="il-msg-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 2 líneas..." /></div>
+              <div class="ls-form-group"><label class="ls-label">Reglas adicionales</label><input type="text" id="ls-msg-rules" class="ls-input" placeholder="Ej: No usar emojis, máximo 2 líneas..." /></div>
             </div>
-            <div class="il-section">
-              <div class="il-section-title">💼 Contexto de Negocio</div>
-              <div class="il-form-group"><label class="il-label">Descripción de tu negocio</label><textarea id="il-set-business-context" class="il-textarea" rows="3" placeholder="Ej: Agencia de marketing digital especializada en redes sociales para pymes..."></textarea></div>
+            <div class="ls-section">
+              <div class="ls-section-title">💼 Contexto de Negocio</div>
+              <div class="ls-form-group"><label class="ls-label">Descripción de tu negocio</label><textarea id="ls-set-business-context" class="ls-textarea" rows="3" placeholder="Ej: Agencia de marketing digital especializada en redes sociales para pymes..."></textarea></div>
             </div>
-            <div class="il-section">
-              <div class="il-form-group"><label class="il-label">Máximo de usuarios a contactar</label><input type="number" id="il-msg-max-users" class="il-input" value="50" min="1" max="500" /></div>
-              <button id="il-btn-start-messaging" class="il-btn il-btn-primary il-btn-full">🚀 Iniciar Envío Masivo</button>
+            <div class="ls-section">
+              <div class="ls-form-group"><label class="ls-label">Máximo de usuarios a contactar</label><input type="number" id="ls-msg-max-users" class="ls-input" value="50" min="1" max="500" /></div>
+              <button id="ls-btn-start-messaging" class="ls-btn ls-btn-primary ls-btn-full">🚀 Iniciar Envío Masivo</button>
             </div>
           </div>
 
           <!-- Wizard: Follow/Unfollow -->
-          <div id="il-wizard-follow" class="il-wizard" style="display:none;">
-            <div class="il-wizard-header">
-              <button class="il-wizard-back" data-wizard-close>← Volver</button>
-              <span class="il-wizard-title">👥 Seguir / Dejar de seguir</span>
+          <div id="ls-wizard-follow" class="ls-wizard" style="display:none;">
+            <div class="ls-wizard-header">
+              <button class="ls-wizard-back" data-wizard-close>← Volver</button>
+              <span class="ls-wizard-title">👥 Seguir / Dejar de seguir</span>
             </div>
-            <div class="il-target-selector">
-              <label class="il-radio-card"><input type="radio" name="il-action-type" value="follow" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">➕</span><span class="il-radio-card-label">Seguir</span></div></label>
-              <label class="il-radio-card"><input type="radio" name="il-action-type" value="unfollow"><div class="il-radio-card-content"><span class="il-radio-card-icon">➖</span><span class="il-radio-card-label">Dejar de seguir</span></div></label>
+            <div class="ls-target-selector">
+              <label class="ls-radio-card"><input type="radio" name="ls-action-type" value="follow" checked><div class="ls-radio-card-content"><span class="ls-radio-card-icon">➕</span><span class="ls-radio-card-label">Seguir</span></div></label>
+              <label class="ls-radio-card"><input type="radio" name="ls-action-type" value="unfollow"><div class="ls-radio-card-content"><span class="ls-radio-card-icon">➖</span><span class="ls-radio-card-label">Dejar de seguir</span></div></label>
             </div>
-            <p class="il-text-secondary" style="margin-top:6px;font-size:10px;">Se extraerá la lista automáticamente al iniciar la acción.</p>
-            <div class="il-form-group" style="margin-top:var(--il-space-md);"><label class="il-label">Máximo de acciones</label><input type="number" id="il-action-max" class="il-input" value="30" min="1" max="200" /></div>
-            <button id="il-btn-start-follow-action" class="il-btn il-btn-primary il-btn-full">🚀 Iniciar Acción</button>
+            <p class="ls-text-secondary" style="margin-top:6px;font-size:10px;">Se extraerá la lista automáticamente al iniciar la acción.</p>
+            <div class="ls-form-group" style="margin-top:var(--ls-space-md);"><label class="ls-label">Máximo de acciones</label><input type="number" id="ls-action-max" class="ls-input" value="30" min="1" max="200" /></div>
+            <button id="ls-btn-start-follow-action" class="ls-btn ls-btn-primary ls-btn-full">🚀 Iniciar Acción</button>
           </div>
 
           <!-- Wizard: Comments -->
-          <div id="il-wizard-comments" class="il-wizard" style="display:none;" >
-            <div class="il-wizard-header">
-              <button class="il-wizard-back" data-wizard-close>← Volver</button>
-              <span class="il-wizard-title">💬 Comentarios IA</span>
+          <div id="ls-wizard-comments" class="ls-wizard" style="display:none;" >
+            <div class="ls-wizard-header">
+              <button class="ls-wizard-back" data-wizard-close>← Volver</button>
+              <span class="ls-wizard-title">💬 Comentarios IA</span>
             </div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a los perfiles de tus followers/following, lee su última publicación y comenta automáticamente con IA.</p>
-            <div class="il-target-selector">
-              <label class="il-radio-card"><input type="radio" name="il-comment-target" value="followers" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div></label>
-              <label class="il-radio-card"><input type="radio" name="il-comment-target" value="following"><div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div></label>
+            <p class="ls-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a los perfiles de tus followers/following, lee su última publicación y comenta automáticamente con IA.</p>
+            <div class="ls-target-selector">
+              <label class="ls-radio-card"><input type="radio" name="ls-comment-target" value="followers" checked><div class="ls-radio-card-content"><span class="ls-radio-card-icon">👥</span><span class="ls-radio-card-label">Followers</span></div></label>
+              <label class="ls-radio-card"><input type="radio" name="ls-comment-target" value="following"><div class="ls-radio-card-content"><span class="ls-radio-card-icon">➡️</span><span class="ls-radio-card-label">Following</span></div></label>
             </div>
-            <div class="il-form-row" style="margin-top:var(--il-space-md);">
-              <div class="il-form-group"><label class="il-label">Tono</label><select id="il-comment-tone" class="il-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
-              <div class="il-form-group"><label class="il-label">Máximo usuarios</label><input type="number" id="il-comment-max" class="il-input" value="20" min="1" max="200" /></div>
+            <div class="ls-form-row" style="margin-top:var(--ls-space-md);">
+              <div class="ls-form-group"><label class="ls-label">Tono</label><select id="ls-comment-tone" class="ls-select"><option value="profesional">Profesional</option><option value="casual">Casual</option><option value="amigable" selected>Amigable</option><option value="directo">Directo</option><option value="entusiasta">Entusiasta</option></select></div>
+              <div class="ls-form-group"><label class="ls-label">Máximo usuarios</label><input type="number" id="ls-comment-max" class="ls-input" value="20" min="1" max="200" /></div>
             </div>
-            <div class="il-form-group"><label class="il-label">Reglas adicionales</label><input type="text" id="il-comment-rules" class="il-input" placeholder="Ej: No usar emojis, máximo 10 palabras..." /></div>
-            <button id="il-btn-start-comments" class="il-btn il-btn-primary il-btn-full">💬 Iniciar Comentarios</button>
+            <div class="ls-form-group"><label class="ls-label">Reglas adicionales</label><input type="text" id="ls-comment-rules" class="ls-input" placeholder="Ej: No usar emojis, máximo 10 palabras..." /></div>
+            <button id="ls-btn-start-comments" class="ls-btn ls-btn-primary ls-btn-full">💬 Iniciar Comentarios</button>
           </div>
 
           <!-- Wizard: Likes -->
-          <div id="il-wizard-likes" class="il-wizard" style="display:none;">
-            <div class="il-wizard-header">
-              <button class="il-wizard-back" data-wizard-close>← Volver</button>
-              <span class="il-wizard-title">❤️ Me gusta automático</span>
+          <div id="ls-wizard-likes" class="ls-wizard" style="display:none;">
+            <div class="ls-wizard-header">
+              <button class="ls-wizard-back" data-wizard-close>← Volver</button>
+              <span class="ls-wizard-title">❤️ Me gusta automático</span>
             </div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a perfiles de tus followers/following y da like a sus publicaciones.</p>
-            <div class="il-target-selector">
-              <label class="il-radio-card"><input type="radio" name="il-like-target" value="followers" checked><div class="il-radio-card-content"><span class="il-radio-card-icon">👥</span><span class="il-radio-card-label">Followers</span></div></label>
-              <label class="il-radio-card"><input type="radio" name="il-like-target" value="following"><div class="il-radio-card-content"><span class="il-radio-card-icon">➡️</span><span class="il-radio-card-label">Following</span></div></label>
+            <p class="ls-text-secondary" style="font-size:10px;margin-bottom:8px;">Navega a perfiles de tus followers/following y da like a sus publicaciones.</p>
+            <div class="ls-target-selector">
+              <label class="ls-radio-card"><input type="radio" name="ls-like-target" value="followers" checked><div class="ls-radio-card-content"><span class="ls-radio-card-icon">👥</span><span class="ls-radio-card-label">Followers</span></div></label>
+              <label class="ls-radio-card"><input type="radio" name="ls-like-target" value="following"><div class="ls-radio-card-content"><span class="ls-radio-card-icon">➡️</span><span class="ls-radio-card-label">Following</span></div></label>
             </div>
-            <div class="il-form-row" style="margin-top:var(--il-space-md);">
-              <div class="il-form-group"><label class="il-label">Posts por perfil</label><input type="number" id="il-like-posts-per-user" class="il-input" value="3" min="1" max="10" /></div>
-              <div class="il-form-group"><label class="il-label">Máximo usuarios</label><input type="number" id="il-like-max" class="il-input" value="20" min="1" max="200" /></div>
+            <div class="ls-form-row" style="margin-top:var(--ls-space-md);">
+              <div class="ls-form-group"><label class="ls-label">Posts por perfil</label><input type="number" id="ls-like-posts-per-user" class="ls-input" value="3" min="1" max="10" /></div>
+              <div class="ls-form-group"><label class="ls-label">Máximo usuarios</label><input type="number" id="ls-like-max" class="ls-input" value="20" min="1" max="200" /></div>
             </div>
-            <button id="il-btn-start-likes" class="il-btn il-btn-primary il-btn-full">❤️ Iniciar Likes</button>
+            <button id="ls-btn-start-likes" class="ls-btn ls-btn-primary ls-btn-full">❤️ Iniciar Likes</button>
           </div>
 
           <!-- Wizard: Stories -->
-          <div id="il-wizard-stories" class="il-wizard" style="display:none;">
-            <div class="il-wizard-header">
-              <button class="il-wizard-back" data-wizard-close>← Volver</button>
-              <span class="il-wizard-title">📖 Interacción con Historias</span>
+          <div id="ls-wizard-stories" class="ls-wizard" style="display:none;">
+            <div class="ls-wizard-header">
+              <button class="ls-wizard-back" data-wizard-close>← Volver</button>
+              <span class="ls-wizard-title">📖 Interacción con Historias</span>
             </div>
-            <p class="il-text-secondary" style="font-size:10px;margin-bottom:8px;">Va al inicio de Instagram, abre historias y les da like automáticamente.</p>
-            <div class="il-form-group"><label class="il-label">Máximo de historias</label><input type="number" id="il-story-max" class="il-input" value="10" min="1" max="50" /></div>
-            <button id="il-btn-start-stories" class="il-btn il-btn-primary il-btn-full">📖 Iniciar Historias</button>
+            <p class="ls-text-secondary" style="font-size:10px;margin-bottom:8px;">Va al inicio de Instagram, abre historias y les da like automáticamente.</p>
+            <div class="ls-form-group"><label class="ls-label">Máximo de historias</label><input type="number" id="ls-story-max" class="ls-input" value="10" min="1" max="50" /></div>
+            <button id="ls-btn-start-stories" class="ls-btn ls-btn-primary ls-btn-full">📖 Iniciar Historias</button>
           </div>
 
           <!-- Progress section (always at campaigns root, visible when active) -->
-          <div class="il-campaign-progress">
-            <div id="il-msg-progress-container" class="il-progress-container" style="display:none;">
-              <div class="il-progress-bar"><div id="il-msg-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-msg-progress-text" class="il-text-secondary">0 / 0</span>
+          <div class="ls-campaign-progress">
+            <div id="ls-msg-progress-container" class="ls-progress-container" style="display:none;">
+              <div class="ls-progress-bar"><div id="ls-msg-progress-fill" class="ls-progress-fill" style="width:0%"></div></div>
+              <span id="ls-msg-progress-text" class="ls-text-secondary">0 / 0</span>
             </div>
-            <div id="il-action-progress-container" class="il-progress-container" style="display:none;">
-              <div class="il-progress-bar"><div id="il-action-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-action-progress-text" class="il-text-secondary">0 / 0</span>
+            <div id="ls-action-progress-container" class="ls-progress-container" style="display:none;">
+              <div class="ls-progress-bar"><div id="ls-action-progress-fill" class="ls-progress-fill" style="width:0%"></div></div>
+              <span id="ls-action-progress-text" class="ls-text-secondary">0 / 0</span>
             </div>
-            <div id="il-comment-progress-container" class="il-progress-container" style="display:none;">
-              <div class="il-progress-bar"><div id="il-comment-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-comment-progress-text" class="il-text-secondary">0 / 0</span>
+            <div id="ls-comment-progress-container" class="ls-progress-container" style="display:none;">
+              <div class="ls-progress-bar"><div id="ls-comment-progress-fill" class="ls-progress-fill" style="width:0%"></div></div>
+              <span id="ls-comment-progress-text" class="ls-text-secondary">0 / 0</span>
             </div>
-            <div id="il-like-progress-container" class="il-progress-container" style="display:none;">
-              <div class="il-progress-bar"><div id="il-like-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-like-progress-text" class="il-text-secondary">0 / 0</span>
+            <div id="ls-like-progress-container" class="ls-progress-container" style="display:none;">
+              <div class="ls-progress-bar"><div id="ls-like-progress-fill" class="ls-progress-fill" style="width:0%"></div></div>
+              <span id="ls-like-progress-text" class="ls-text-secondary">0 / 0</span>
             </div>
-            <div id="il-story-progress-container" class="il-progress-container" style="display:none;">
-              <div class="il-progress-bar"><div id="il-story-progress-fill" class="il-progress-fill" style="width:0%"></div></div>
-              <span id="il-story-progress-text" class="il-text-secondary">0 / 0</span>
+            <div id="ls-story-progress-container" class="ls-progress-container" style="display:none;">
+              <div class="ls-progress-bar"><div id="ls-story-progress-fill" class="ls-progress-fill" style="width:0%"></div></div>
+              <span id="ls-story-progress-text" class="ls-text-secondary">0 / 0</span>
             </div>
           </div>
         </div>
 
         <!-- ═══ Activity (Logs) ═══ -->
-        <div id="il-tab-logs" class="il-tab-pane">
-          <div class="il-logs-header">
-            <div class="il-logs-filters">
-              <button class="il-log-filter active" data-level="all">Todo</button>
-              <button class="il-log-filter" data-level="info">Info</button>
-              <button class="il-log-filter" data-level="success">OK</button>
-              <button class="il-log-filter" data-level="warn">Warn</button>
-              <button class="il-log-filter" data-level="error">Error</button>
+        <div id="ls-tab-logs" class="ls-tab-pane">
+          <div class="ls-logs-header">
+            <div class="ls-logs-filters">
+              <button class="ls-log-filter active" data-level="all">Todo</button>
+              <button class="ls-log-filter" data-level="info">Info</button>
+              <button class="ls-log-filter" data-level="success">OK</button>
+              <button class="ls-log-filter" data-level="warn">Warn</button>
+              <button class="ls-log-filter" data-level="error">Error</button>
             </div>
-            <button id="il-btn-clear-logs" class="il-btn il-btn-ghost il-btn-sm">Limpiar</button>
+            <button id="ls-btn-clear-logs" class="ls-btn ls-btn-ghost ls-btn-sm">Limpiar</button>
           </div>
-          <div id="il-logs-container" class="il-logs-container"></div>
+          <div id="ls-logs-container" class="ls-logs-container"></div>
         </div>
 
       </div>
 
       <!-- Settings Overlay -->
-      <div id="il-settings-overlay" class="il-settings-overlay" style="display:none;">
-        <div class="il-settings-header">
-          <button id="il-btn-settings-close" class="il-wizard-back" title="Volver">
+      <div id="ls-settings-overlay" class="ls-settings-overlay" style="display:none;">
+        <div class="ls-settings-header">
+          <button id="ls-btn-settings-close" class="ls-wizard-back" title="Volver">
             ← Volver
           </button>
-          <span class="il-settings-title">⚙️ Configuración</span>
+          <span class="ls-settings-title">⚙️ Configuración</span>
         </div>
-        <div class="il-settings-content">
+        <div class="ls-settings-content">
 
-          <div class="il-section">
-            <div class="il-section-title">🚦 Límites Diarios <span class="il-badge-pro">🔒 Plan Pro</span></div>
-            <div class="il-form-group"><label class="il-label">Acciones por día</label><input type="number" id="il-set-actions-day" class="il-input il-input-locked" disabled /></div>
-            <div class="il-form-group"><label class="il-label">Acciones por hora</label><input type="number" id="il-set-actions-hour" class="il-input il-input-locked" disabled /></div>
-            <div class="il-form-group"><label class="il-label">DMs por día</label><input type="number" id="il-set-dms-day" class="il-input il-input-locked" disabled /></div>
+          <div class="ls-section">
+            <div class="ls-section-title">🚦 Límites Diarios <span id="ls-settings-plan-badge" class="ls-badge-pro">🔒 Plan —</span></div>
+            <div class="ls-form-group"><label class="ls-label">Acciones por día</label><input type="number" id="ls-set-actions-day" class="ls-input ls-input-locked" disabled /></div>
+            <div class="ls-form-group"><label class="ls-label">Acciones por hora</label><input type="number" id="ls-set-actions-hour" class="ls-input ls-input-locked" disabled /></div>
+            <div class="ls-form-group"><label class="ls-label">DMs por día</label><input type="number" id="ls-set-dms-day" class="ls-input ls-input-locked" disabled /></div>
           </div>
 
-          <div class="il-section">
-            <div class="il-section-title">🎨 Apariencia</div>
-            <div class="il-form-group"><label class="il-label">Tema</label><select id="il-set-theme" class="il-input"><option value="dark">Modo Oscuro</option><option value="light">Modo Claro</option></select></div>
+          <div class="ls-section">
+            <div class="ls-section-title">🎨 Apariencia</div>
+            <div class="ls-form-group"><label class="ls-label">Tema</label><select id="ls-set-theme" class="ls-input"><option value="dark">Modo Oscuro</option><option value="light">Modo Claro</option></select></div>
           </div>
         </div>
       </div>
 
       <!-- Footer -->
-      <div class="il-panel-footer">
-        <span class="il-text-tertiary">LeadsGram · <span id="il-plan-label">Plan: —</span> · v${IL_CONSTANTS.META.VERSION}</span>
+      <div class="ls-panel-footer">
+        <span class="ls-text-tertiary">Leadstagram · <span id="ls-plan-label">Plan: —</span> · v${LS_CONSTANTS.META.VERSION}</span>
       </div>
 
-      </div><!-- /il-main-panel -->
+      </div><!-- /ls-main-panel -->
     </div>
 
     <!-- Minimized FAB -->
-    <button id="il-fab" class="il-fab" style="display:none;" title="Abrir LeadsGram">
+    <button id="ls-fab" class="ls-fab" style="display:none;" title="Abrir Leadstagram">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     </button>
     `;
@@ -550,22 +550,22 @@
     }
 
     async function _checkAuth() {
-      const data = await new Promise(r => chrome.storage.local.get(['il_token', 'il_plan', 'il_user'], r));
-      if (data.il_token && data.il_plan) {
-        _showMainPanel(data.il_plan, data.il_user);
-        _verifyLicense(data.il_token);
+      const data = await new Promise(r => chrome.storage.local.get(['LS_token', 'LS_plan', 'LS_user'], r));
+      if (data.LS_token && data.LS_plan) {
+        _showMainPanel(data.LS_plan, data.LS_user);
+        _verifyLicense(data.LS_token);
       }
     }
 
     async function _doLogin(email, password) {
-      const errorEl = root.querySelector('#il-login-error');
-      const btn = root.querySelector('#il-btn-login');
+      const errorEl = root.querySelector('#ls-login-error');
+      const btn = root.querySelector('#ls-btn-login');
       errorEl.style.display = 'none';
       btn.disabled = true;
       btn.textContent = 'Verificando...';
 
       try {
-        const res = await _apiFetch(`${IL_API_URL}/api/auth/login`, {
+        const res = await _apiFetch(`${LS_API_URL}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
@@ -578,20 +578,20 @@
         const data = res.body;
 
         await new Promise(r => chrome.storage.local.set({
-          il_token: data.token,
-          il_plan: data.plan,
-          il_user: data.user,
-          il_subscription: data.subscription,
+          LS_token: data.token,
+          LS_plan: data.plan,
+          LS_user: data.user,
+          LS_subscription: data.subscription,
         }, r));
 
-        const settings = await ILStorage.getSettings();
+        const settings = await LSStorage.getSettings();
         settings.actionsPerDay = data.plan.maxActionsDay;
         settings.actionsPerHour = data.plan.maxActionsHour;
         settings.dmsPerDay = data.plan.maxDmsDay;
-        await ILStorage.setSettings(settings);
+        await LSStorage.setSettings(settings);
 
         _showMainPanel(data.plan, data.user);
-        ILLogger.success(`Sesión iniciada — Plan ${data.plan.name}`);
+        LSLogger.success(`Sesión iniciada — Plan ${data.plan.name}`);
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
@@ -603,20 +603,20 @@
 
     async function _verifyLicense(token) {
       try {
-        const res = await _apiFetch(`${IL_API_URL}/api/license/verify`, {
+        const res = await _apiFetch(`${LS_API_URL}/api/license/verify`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
 
         if (res.ok) {
           if (!res.body?.valid) {
             await _doLogout();
-            ILLogger.error('Licencia expirada — inicia sesión de nuevo');
+            LSLogger.error('Licencia expirada — inicia sesión de nuevo');
           } else if (res.body.usage) {
             // Sincronizar estadísticas desde el servidor
-            const stats = await ILStorage.getDailyStats();
+            const stats = await LSStorage.getDailyStats();
             stats.actionsCount = res.body.usage.actionsCount;
             stats.dmsCount = res.body.usage.dmsCount;
-            await chrome.storage.local.set({ il_daily_stats: stats });
+            await chrome.storage.local.set({ LS_daily_stats: stats });
             _refreshDailyStats();
           }
         }
@@ -626,51 +626,55 @@
     }
 
     function _showMainPanel(plan, user) {
-      const login = root.querySelector('#il-login-screen');
-      const main = root.querySelector('#il-main-panel');
+      const login = root.querySelector('#ls-login-screen');
+      const main = root.querySelector('#ls-main-panel');
       if (login) login.style.display = 'none';
       if (main) main.style.display = '';
 
       // Update plan label
-      const planLabel = root.querySelector('#il-plan-label');
+      const planLabel = root.querySelector('#ls-plan-label');
       if (planLabel && plan) planLabel.textContent = `Plan: ${plan.name}`;
 
       // Update limit fields (read-only display)
-      const actDay = root.querySelector('#il-set-actions-day');
-      const actHour = root.querySelector('#il-set-actions-hour');
-      const dmsDay = root.querySelector('#il-set-dms-day');
+      const actDay = root.querySelector('#ls-set-actions-day');
+      const actHour = root.querySelector('#ls-set-actions-hour');
+      const dmsDay = root.querySelector('#ls-set-dms-day');
       if (actDay && plan) actDay.value = plan.maxActionsDay;
       if (actHour && plan) actHour.value = plan.maxActionsHour;
       if (dmsDay && plan) dmsDay.value = plan.maxDmsDay;
 
+      // Update settings plan badge
+      const settingsBadge = root.querySelector('#ls-settings-plan-badge');
+      if (settingsBadge && plan) settingsBadge.textContent = `🔒 Plan ${plan.name}`;
+
       // Ensure profile card respects current context (only show on profile pages)
-      const profileCard = root.querySelector('#il-profile-card');
-      const ctx = ILContextDetector.getContext();
+      const profileCard = root.querySelector('#ls-profile-card');
+      const ctx = LSContextDetector.getContext();
       if (profileCard) {
-        profileCard.style.display = (ctx && ctx.type === ILContextDetector.TYPES.PROFILE) ? 'flex' : 'none';
+        profileCard.style.display = (ctx && ctx.type === LSContextDetector.TYPES.PROFILE) ? 'flex' : 'none';
       }
 
       _refreshDailyStats();
     }
 
     async function _doLogout() {
-      await new Promise(r => chrome.storage.local.remove(['il_token', 'il_plan', 'il_user', 'il_subscription'], r));
-      const login = root.querySelector('#il-login-screen');
-      const main = root.querySelector('#il-main-panel');
+      await new Promise(r => chrome.storage.local.remove(['LS_token', 'LS_plan', 'LS_user', 'LS_subscription'], r));
+      const login = root.querySelector('#ls-login-screen');
+      const main = root.querySelector('#ls-main-panel');
       if (login) login.style.display = '';
       if (main) main.style.display = 'none';
     }
 
     // ── Login button ──
-    root.querySelector('#il-btn-login')?.addEventListener('click', () => {
-      const email = root.querySelector('#il-login-email')?.value?.trim();
-      const password = root.querySelector('#il-login-password')?.value;
+    root.querySelector('#ls-btn-login')?.addEventListener('click', () => {
+      const email = root.querySelector('#ls-login-email')?.value?.trim();
+      const password = root.querySelector('#ls-login-password')?.value;
       if (email && password) _doLogin(email, password);
     });
 
     // ── Enter key on password field ──
-    root.querySelector('#il-login-password')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') root.querySelector('#il-btn-login')?.click();
+    root.querySelector('#ls-login-password')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') root.querySelector('#ls-btn-login')?.click();
     });
 
     // ── Check stored auth on load ──
@@ -681,35 +685,35 @@
       const viewMap = { 'dashboard': 'dashboard', 'campaigns': 'campaigns', 'messaging': 'campaigns', 'actions': 'campaigns', 'logs': 'logs' };
       const targetView = viewMap[tabName] || tabName;
 
-      root.querySelectorAll('.il-nav-pill').forEach(p => p.classList.remove('active'));
-      root.querySelectorAll('.il-tab-pane').forEach(p => p.classList.remove('active'));
+      root.querySelectorAll('.ls-nav-pill').forEach(p => p.classList.remove('active'));
+      root.querySelectorAll('.ls-tab-pane').forEach(p => p.classList.remove('active'));
 
-      const pill = root.querySelector(`.il-nav-pill[data-tab="${targetView}"]`);
+      const pill = root.querySelector(`.ls-nav-pill[data-tab="${targetView}"]`);
       if (pill) pill.classList.add('active');
 
-      const pane = root.querySelector(`#il-tab-${targetView}`);
+      const pane = root.querySelector(`#ls-tab-${targetView}`);
       if (pane) pane.classList.add('active');
 
       // Auto-show wizards with active progress when switching to campaigns
       if (targetView === 'campaigns') {
-        root.querySelectorAll('.il-wizard').forEach(w => {
+        root.querySelectorAll('.ls-wizard').forEach(w => {
           const hasProgress = w.querySelector('[id$="-progress-container"]');
           // Show wizard if it was already open (don't auto-close on tab switch)
         });
       }
     };
 
-    root.querySelectorAll('.il-nav-pill').forEach(pill => {
+    root.querySelectorAll('.ls-nav-pill').forEach(pill => {
       pill.addEventListener('click', () => switchToView(pill.dataset.tab));
     });
 
     // Hidden compatibility tabs (used by resume functions)
-    root.querySelectorAll('.il-tab[data-tab]').forEach(tab => {
+    root.querySelectorAll('.ls-tab[data-tab]').forEach(tab => {
       tab.addEventListener('click', () => switchToView(tab.dataset.tab));
     });
 
     // ── Tool Row Cards (Dashboard) → switch to campaigns + open wizard ──
-    root.querySelectorAll('.il-tool-row[data-campaign]').forEach(card => {
+    root.querySelectorAll('.ls-tool-row[data-campaign]').forEach(card => {
       card.addEventListener('click', () => {
         switchToView('campaigns');
         const campaign = card.dataset.campaign;
@@ -718,7 +722,7 @@
     });
 
     // ── Campaign Cards (Campaigns tab) → open wizard ──
-    root.querySelectorAll('.il-campaign-card[data-campaign]').forEach(card => {
+    root.querySelectorAll('.ls-campaign-card[data-campaign]').forEach(card => {
       card.addEventListener('click', () => {
         const campaign = card.dataset.campaign;
         _openWizard(root, campaign);
@@ -733,82 +737,82 @@
     });
 
     // ── Minimize / Close ──
-    root.querySelector('#il-btn-minimize')?.addEventListener('click', () => {
-      root.querySelector('#il-panel').style.display = 'none';
-      root.querySelector('#il-fab').style.display = 'flex';
+    root.querySelector('#ls-btn-minimize')?.addEventListener('click', () => {
+      root.querySelector('#ls-panel').style.display = 'none';
+      root.querySelector('#ls-fab').style.display = 'flex';
     });
-    root.querySelector('#il-btn-close')?.addEventListener('click', () => {
-      root.querySelector('#il-panel').style.display = 'none';
-      root.querySelector('#il-fab').style.display = 'flex';
+    root.querySelector('#ls-btn-close')?.addEventListener('click', () => {
+      root.querySelector('#ls-panel').style.display = 'none';
+      root.querySelector('#ls-fab').style.display = 'flex';
     });
-    root.querySelector('#il-fab')?.addEventListener('click', () => {
-      root.querySelector('#il-panel').style.display = 'flex';
-      root.querySelector('#il-fab').style.display = 'none';
+    root.querySelector('#ls-fab')?.addEventListener('click', () => {
+      root.querySelector('#ls-panel').style.display = 'flex';
+      root.querySelector('#ls-fab').style.display = 'none';
     });
 
     // ── Settings Overlay ──
-    root.querySelector('#il-btn-settings-toggle')?.addEventListener('click', () => {
-      const overlay = root.querySelector('#il-settings-overlay');
+    root.querySelector('#ls-btn-settings-toggle')?.addEventListener('click', () => {
+      const overlay = root.querySelector('#ls-settings-overlay');
       if (overlay) overlay.style.display = 'flex';
     });
-    root.querySelector('#il-btn-settings-close')?.addEventListener('click', () => {
-      const overlay = root.querySelector('#il-settings-overlay');
+    root.querySelector('#ls-btn-settings-close')?.addEventListener('click', () => {
+      const overlay = root.querySelector('#ls-settings-overlay');
       if (overlay) overlay.style.display = 'none';
     });
 
     // ── RPA Controls ──
-    root.querySelector('#il-btn-rpa-pause')?.addEventListener('click', () => ILRPAEngine.pause());
-    root.querySelector('#il-btn-rpa-resume')?.addEventListener('click', () => ILRPAEngine.resume());
-    root.querySelector('#il-btn-rpa-stop')?.addEventListener('click', () => ILRPAEngine.stop());
+    root.querySelector('#ls-btn-rpa-pause')?.addEventListener('click', () => LSRPAEngine.pause());
+    root.querySelector('#ls-btn-rpa-resume')?.addEventListener('click', () => LSRPAEngine.resume());
+    root.querySelector('#ls-btn-rpa-stop')?.addEventListener('click', () => LSRPAEngine.stop());
 
     // ── Messaging Tab — Start Batch Send ──
-    root.querySelector('#il-btn-start-messaging')?.addEventListener('click', async () => {
+    root.querySelector('#ls-btn-start-messaging')?.addEventListener('click', async () => {
       await _startMessagingBatch(root);
     });
 
     // ── Actions Tab — Start Follow/Unfollow ──
-    root.querySelector('#il-btn-start-follow-action')?.addEventListener('click', async () => {
+    root.querySelector('#ls-btn-start-follow-action')?.addEventListener('click', async () => {
       await _startFollowAction(root);
     });
 
     // ── Actions Tab — Start Comments ──
-    root.querySelector('#il-btn-start-comments')?.addEventListener('click', async () => {
+    root.querySelector('#ls-btn-start-comments')?.addEventListener('click', async () => {
       await _startCommentBatch(root);
     });
 
     // ── Actions Tab — Start Auto-Likes ──
-    root.querySelector('#il-btn-start-likes')?.addEventListener('click', async () => {
+    root.querySelector('#ls-btn-start-likes')?.addEventListener('click', async () => {
       await _startAutoLikeBatch(root);
     });
 
     // ── Actions Tab — Start Story Interaction ──
-    root.querySelector('#il-btn-start-stories')?.addEventListener('click', async () => {
+    root.querySelector('#ls-btn-start-stories')?.addEventListener('click', async () => {
       await _startStoryInteraction(root);
     });
 
     // ── Theme auto-save ──
-    root.querySelector('#il-set-theme')?.addEventListener('change', async (e) => {
+    root.querySelector('#ls-set-theme')?.addEventListener('change', async (e) => {
       const theme = e.target.value || 'dark';
-      const settings = await ILStorage.getSettings();
+      const settings = await LSStorage.getSettings();
       settings.theme = theme;
-      await ILStorage.setSettings(settings);
+      await LSStorage.setSettings(settings);
       if (theme === 'light') {
-        document.querySelector('#il-panel-root')?.classList.add('il-theme-light');
+        document.querySelector('#ls-panel-root')?.classList.add('ls-theme-light');
       } else {
-        document.querySelector('#il-panel-root')?.classList.remove('il-theme-light');
+        document.querySelector('#ls-panel-root')?.classList.remove('ls-theme-light');
       }
-      ILLogger.success('Tema actualizado');
+      LSLogger.success('Tema actualizado');
     });
 
     // ── Logs Tab ──
-    root.querySelectorAll('.il-log-filter').forEach(btn => {
+    root.querySelectorAll('.ls-log-filter').forEach(btn => {
       btn.addEventListener('click', () => {
-        root.querySelectorAll('.il-log-filter').forEach(b => b.classList.remove('active'));
+        root.querySelectorAll('.ls-log-filter').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         _filterLogs(btn.dataset.level);
       });
     });
-    root.querySelector('#il-btn-clear-logs')?.addEventListener('click', () => { ILLogger.clear(); });
+    root.querySelector('#ls-btn-clear-logs')?.addEventListener('click', () => { LSLogger.clear(); });
 
     // ── Initial data load ──
     _loadSettings();
@@ -820,49 +824,49 @@
   // ── Wizard helpers ──
   function _openWizard(root, campaignType) {
     const wizardMap = {
-      'messaging': 'il-wizard-messaging',
-      'follow': 'il-wizard-follow',
-      'comments': 'il-wizard-comments',
-      'likes': 'il-wizard-likes',
-      'stories': 'il-wizard-stories',
+      'messaging': 'ls-wizard-messaging',
+      'follow': 'ls-wizard-follow',
+      'comments': 'ls-wizard-comments',
+      'likes': 'ls-wizard-likes',
+      'stories': 'ls-wizard-stories',
     };
     const wizardId = wizardMap[campaignType];
     if (!wizardId) return;
 
     // Hide campaign selector, show wizard
-    const selector = root.querySelector('#il-campaign-selector');
+    const selector = root.querySelector('#ls-campaign-selector');
     if (selector) selector.style.display = 'none';
 
-    root.querySelectorAll('.il-wizard').forEach(w => w.style.display = 'none');
+    root.querySelectorAll('.ls-wizard').forEach(w => w.style.display = 'none');
     const wizard = root.querySelector(`#${wizardId}`);
     if (wizard) wizard.style.display = 'block';
   }
 
   function _closeAllWizards(root) {
-    root.querySelectorAll('.il-wizard').forEach(w => w.style.display = 'none');
-    const selector = root.querySelector('#il-campaign-selector');
+    root.querySelectorAll('.ls-wizard').forEach(w => w.style.display = 'none');
+    const selector = root.querySelector('#ls-campaign-selector');
     if (selector) selector.style.display = '';
   }
 
   // ── Safety Meter ──
   async function _updateSafetyMeter() {
-    const stats = await ILStorage.getDailyStats();
-    const settings = await ILStorage.getSettings();
+    const stats = await LSStorage.getDailyStats();
+    const settings = await LSStorage.getSettings();
     const usage = stats.actionsCount / settings.actionsPerDay;
     const safety = Math.max(0, Math.round((1 - usage) * 100));
 
-    const fill = document.querySelector('#il-safety-fill');
-    const label = document.querySelector('#il-safety-label');
+    const fill = document.querySelector('#ls-safety-fill');
+    const label = document.querySelector('#ls-safety-label');
     if (fill) fill.style.width = safety + '%';
     if (label) {
       if (safety >= 70) { label.textContent = 'Excelente'; label.style.color = ''; }
-      else if (safety >= 40) { label.textContent = 'Moderado'; label.style.color = 'var(--il-warning)'; }
-      else { label.textContent = 'Precaución'; label.style.color = 'var(--il-error)'; }
+      else if (safety >= 40) { label.textContent = 'Moderado'; label.style.color = 'var(--ls-warning)'; }
+      else { label.textContent = 'Precaución'; label.style.color = 'var(--ls-error)'; }
     }
     if (fill) {
-      if (safety >= 70) fill.style.background = 'linear-gradient(90deg, var(--il-success), var(--il-accent))';
-      else if (safety >= 40) fill.style.background = 'linear-gradient(90deg, var(--il-warning), var(--il-accent))';
-      else fill.style.background = 'linear-gradient(90deg, var(--il-error), var(--il-warning))';
+      if (safety >= 70) fill.style.background = 'linear-gradient(90deg, var(--ls-success), var(--ls-accent))';
+      else if (safety >= 40) fill.style.background = 'linear-gradient(90deg, var(--ls-warning), var(--ls-accent))';
+      else fill.style.background = 'linear-gradient(90deg, var(--ls-error), var(--ls-warning))';
     }
   }
 
@@ -873,19 +877,19 @@
   // ══════════════════════════════════════
 
   function _updatePanelContext(ctx) {
-    const el = document.querySelector('#il-context-text');
-    if (el) el.textContent = ILContextDetector.getContextLabel(ctx);
+    const el = document.querySelector('#ls-context-text');
+    if (el) el.textContent = LSContextDetector.getContextLabel(ctx);
 
-    const profileCard = document.querySelector('#il-profile-card');
-    const isProfile = ctx.type === ILContextDetector.TYPES.PROFILE;
+    const profileCard = document.querySelector('#ls-profile-card');
+    const isProfile = ctx.type === LSContextDetector.TYPES.PROFILE;
 
     if (isProfile && profileCard) {
       profileCard.style.display = 'flex';
       // Wait for page transition to complete before scraping
       setTimeout(() => {
-        const currentCtx = ILContextDetector.getContext();
-        if (currentCtx.type === ILContextDetector.TYPES.PROFILE) {
-          const data = ILScraper.scrapeProfile();
+        const currentCtx = LSContextDetector.getContext();
+        if (currentCtx.type === LSContextDetector.TYPES.PROFILE) {
+          const data = LSScraper.scrapeProfile();
           _displayProfileData(data);
         }
       }, 1500);
@@ -896,10 +900,10 @@
   }
 
   function _updateMessagingAccount() {
-    const ctx = ILContextDetector.getContext();
-    const nameEl = document.querySelector('#il-msg-account-name');
+    const ctx = LSContextDetector.getContext();
+    const nameEl = document.querySelector('#ls-msg-account-name');
     if (nameEl) {
-      if (ctx.type === ILContextDetector.TYPES.PROFILE && ctx.username) {
+      if (ctx.type === LSContextDetector.TYPES.PROFILE && ctx.username) {
         nameEl.textContent = `@${ctx.username}`;
       } else {
         const navLinks = document.querySelectorAll('nav a[href*="/"]');
@@ -908,7 +912,7 @@
           const href = a.getAttribute('href');
           if (href && href.match(/^\/[a-zA-Z0-9._]+\/$/)) {
             const parts = href.replace(/\//g, '');
-            if (!IL_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(parts)) {
+            if (!LS_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(parts)) {
               loggedUser = parts;
             }
           }
@@ -920,44 +924,44 @@
 
   function _displayProfileData(data) {
     const el = (id) => document.querySelector(`#${id}`);
-    if (data.avatarUrl) { const avatar = el('il-profile-avatar'); if (avatar) avatar.src = data.avatarUrl; }
-    const nameEl = el('il-profile-name'); if (nameEl) nameEl.textContent = `@${data.username}` || '—';
-    const fullnameEl = el('il-profile-fullname'); if (fullnameEl) fullnameEl.textContent = data.fullName || '';
-    const verifiedEl = el('il-verified-badge'); if (verifiedEl) verifiedEl.style.display = data.isVerified ? 'inline' : 'none';
-    const postsEl = el('il-stat-posts'); if (postsEl) postsEl.textContent = ILUtils.formatNumber(data.postsCount);
-    const followersEl = el('il-stat-followers'); if (followersEl) followersEl.textContent = ILUtils.formatNumber(data.followersCount);
-    const followingEl = el('il-stat-following'); if (followingEl) followingEl.textContent = ILUtils.formatNumber(data.followingCount);
-    const bioEl = el('il-profile-bio'); if (bioEl) bioEl.textContent = data.bio || '';
+    if (data.avatarUrl) { const avatar = el('ls-profile-avatar'); if (avatar) avatar.src = data.avatarUrl; }
+    const nameEl = el('ls-profile-name'); if (nameEl) nameEl.textContent = `@${data.username}` || '—';
+    const fullnameEl = el('ls-profile-fullname'); if (fullnameEl) fullnameEl.textContent = data.fullName || '';
+    const verifiedEl = el('ls-verified-badge'); if (verifiedEl) verifiedEl.style.display = data.isVerified ? 'inline' : 'none';
+    const postsEl = el('ls-stat-posts'); if (postsEl) postsEl.textContent = LSUtils.formatNumber(data.postsCount);
+    const followersEl = el('ls-stat-followers'); if (followersEl) followersEl.textContent = LSUtils.formatNumber(data.followersCount);
+    const followingEl = el('ls-stat-following'); if (followingEl) followingEl.textContent = LSUtils.formatNumber(data.followingCount);
+    const bioEl = el('ls-profile-bio'); if (bioEl) bioEl.textContent = data.bio || '';
   }
 
   function _updatePanelState(payload) {
-    const dot = document.querySelector('#il-status-dot');
-    const statusText = document.querySelector('#il-rpa-status-text');
-    const progressFill = document.querySelector('#il-progress-fill');
-    const msgProgressText = document.querySelector('#il-msg-progress-text');
-    const msgProgressFill = document.querySelector('#il-msg-progress-fill');
-    const actionProgressText = document.querySelector('#il-action-progress-text');
-    const actionProgressFill = document.querySelector('#il-action-progress-fill');
+    const dot = document.querySelector('#ls-status-dot');
+    const statusText = document.querySelector('#ls-rpa-status-text');
+    const progressFill = document.querySelector('#ls-progress-fill');
+    const msgProgressText = document.querySelector('#ls-msg-progress-text');
+    const msgProgressFill = document.querySelector('#ls-msg-progress-fill');
+    const actionProgressText = document.querySelector('#ls-action-progress-text');
+    const actionProgressFill = document.querySelector('#ls-action-progress-fill');
 
     const stateColors = {
-      [IL_CONSTANTS.STATES.IDLE]: '',
-      [IL_CONSTANTS.STATES.RUNNING]: 'running',
-      [IL_CONSTANTS.STATES.PAUSED]: 'paused',
-      [IL_CONSTANTS.STATES.COMPLETED]: 'completed',
-      [IL_CONSTANTS.STATES.ERROR]: 'error',
+      [LS_CONSTANTS.STATES.IDLE]: '',
+      [LS_CONSTANTS.STATES.RUNNING]: 'running',
+      [LS_CONSTANTS.STATES.PAUSED]: 'paused',
+      [LS_CONSTANTS.STATES.COMPLETED]: 'completed',
+      [LS_CONSTANTS.STATES.ERROR]: 'error',
     };
 
     if (dot) {
-      dot.className = 'il-status-dot';
+      dot.className = 'ls-status-dot';
       if (stateColors[payload.to]) dot.classList.add(stateColors[payload.to]);
     }
 
     const labels = {
-      [IL_CONSTANTS.STATES.IDLE]: 'Inactivo',
-      [IL_CONSTANTS.STATES.RUNNING]: 'Ejecutando...',
-      [IL_CONSTANTS.STATES.PAUSED]: 'Pausado',
-      [IL_CONSTANTS.STATES.COMPLETED]: 'Completado',
-      [IL_CONSTANTS.STATES.ERROR]: 'Error',
+      [LS_CONSTANTS.STATES.IDLE]: 'Inactivo',
+      [LS_CONSTANTS.STATES.RUNNING]: 'Ejecutando...',
+      [LS_CONSTANTS.STATES.PAUSED]: 'Pausado',
+      [LS_CONSTANTS.STATES.COMPLETED]: 'Completado',
+      [LS_CONSTANTS.STATES.ERROR]: 'Error',
     };
 
     // ── Wait countdown tick ──
@@ -997,7 +1001,7 @@
       }
 
       // Update messaging tab progress
-      if (msgProgressText && (progressLabel.includes('DM') || progressLabel.includes('Mensaje') || (payload.task === 'wait' && document.querySelector('#il-tab-campaigns.active')))) {
+      if (msgProgressText && (progressLabel.includes('DM') || progressLabel.includes('Mensaje') || (payload.task === 'wait' && document.querySelector('#ls-tab-campaigns.active')))) {
         msgProgressText.textContent = progressLabel;
         if (msgProgressFill) msgProgressFill.style.width = pct + '%';
       }
@@ -1015,74 +1019,74 @@
     }
 
     // ── Completed state ──
-    if (payload.to === IL_CONSTANTS.STATES.COMPLETED) {
+    if (payload.to === LS_CONSTANTS.STATES.COMPLETED) {
       if (msgProgressText) msgProgressText.textContent = '✅ Envío completado';
       if (actionProgressText) actionProgressText.textContent = '✅ Acción completada';
       if (statusText) statusText.textContent = '✅ Completado';
     }
 
-    if (payload.to === IL_CONSTANTS.STATES.RUNNING || payload.to === IL_CONSTANTS.STATES.PAUSED) { _showRPAControls(); }
+    if (payload.to === LS_CONSTANTS.STATES.RUNNING || payload.to === LS_CONSTANTS.STATES.PAUSED) { _showRPAControls(); }
 
-    const pauseBtn = document.querySelector('#il-btn-rpa-pause');
-    const resumeBtn = document.querySelector('#il-btn-rpa-resume');
-    const stopBtn = document.querySelector('#il-btn-rpa-stop');
-    if (pauseBtn) pauseBtn.disabled = payload.to !== IL_CONSTANTS.STATES.RUNNING;
-    if (resumeBtn) resumeBtn.disabled = payload.to !== IL_CONSTANTS.STATES.PAUSED;
-    if (stopBtn) stopBtn.disabled = payload.to === IL_CONSTANTS.STATES.IDLE || payload.to === IL_CONSTANTS.STATES.COMPLETED;
+    const pauseBtn = document.querySelector('#ls-btn-rpa-pause');
+    const resumeBtn = document.querySelector('#ls-btn-rpa-resume');
+    const stopBtn = document.querySelector('#ls-btn-rpa-stop');
+    if (pauseBtn) pauseBtn.disabled = payload.to !== LS_CONSTANTS.STATES.RUNNING;
+    if (resumeBtn) resumeBtn.disabled = payload.to !== LS_CONSTANTS.STATES.PAUSED;
+    if (stopBtn) stopBtn.disabled = payload.to === LS_CONSTANTS.STATES.IDLE || payload.to === LS_CONSTANTS.STATES.COMPLETED;
 
     _refreshDailyStats();
   }
 
   function _handleAntiBlockEvent(event, data) {
     if (event === 'circuit-break') {
-      const dot = document.querySelector('#il-status-dot');
-      if (dot) { dot.className = 'il-status-dot error'; }
-      ILLogger.error(`⚠️ CIRCUIT BREAKER: Pausa de ${data.minutes} minutos`);
+      const dot = document.querySelector('#ls-status-dot');
+      if (dot) { dot.className = 'ls-status-dot error'; }
+      LSLogger.error(`⚠️ CIRCUIT BREAKER: Pausa de ${data.minutes} minutos`);
     }
   }
 
   function _showRPAControls() {
-    const controls = document.querySelector('#il-rpa-controls');
+    const controls = document.querySelector('#ls-rpa-controls');
     if (controls) controls.style.display = 'block';
   }
 
   // ── Log rendering ──
   function _appendPanelLog(entry) {
-    const container = document.querySelector('#il-logs-container');
+    const container = document.querySelector('#ls-logs-container');
     if (!container) return;
     const div = document.createElement('div');
-    div.className = `il-log-entry il-log-${entry.level}`;
+    div.className = `ls-log-entry ls-log-${entry.level}`;
     div.dataset.level = entry.level;
-    div.innerHTML = `<span class="il-log-time">${entry.time}</span><span class="il-log-msg">${ILUtils.escapeHtml(entry.message)}</span>`;
+    div.innerHTML = `<span class="ls-log-time">${entry.time}</span><span class="ls-log-msg">${LSUtils.escapeHtml(entry.message)}</span>`;
     container.appendChild(div);
     container.scrollTop = container.scrollHeight;
-    const activeFilter = document.querySelector('.il-log-filter.active')?.dataset.level || 'all';
+    const activeFilter = document.querySelector('.ls-log-filter.active')?.dataset.level || 'all';
     if (activeFilter !== 'all' && entry.level !== activeFilter) { div.style.display = 'none'; }
   }
 
-  function _clearPanelLogs() { const c = document.querySelector('#il-logs-container'); if (c) c.innerHTML = ''; }
+  function _clearPanelLogs() { const c = document.querySelector('#ls-logs-container'); if (c) c.innerHTML = ''; }
 
   function _filterLogs(level) {
-    document.querySelectorAll('.il-log-entry').forEach(entry => {
+    document.querySelectorAll('.ls-log-entry').forEach(entry => {
       entry.style.display = (level === 'all' || entry.dataset.level === level) ? '' : 'none';
     });
   }
 
   // ── Settings ──
   async function _loadSettings() {
-    const settings = await ILStorage.getSettings();
+    const settings = await LSStorage.getSettings();
     const el = (id) => document.querySelector(`#${id}`);
-    const actEl = el('il-set-actions-day'); if (actEl) actEl.value = settings.actionsPerDay;
-    const hourEl = el('il-set-actions-hour'); if (hourEl) hourEl.value = settings.actionsPerHour;
-    const dmsEl = el('il-set-dms-day'); if (dmsEl) dmsEl.value = settings.dmsPerDay;
-    const bizEl = el('il-set-business-context'); if (bizEl) bizEl.value = settings.businessContext || '';
-    const themeEl = el('il-set-theme'); if (themeEl) themeEl.value = settings.theme || 'dark';
+    const actEl = el('ls-set-actions-day'); if (actEl) actEl.value = settings.actionsPerDay;
+    const hourEl = el('ls-set-actions-hour'); if (hourEl) hourEl.value = settings.actionsPerHour;
+    const dmsEl = el('ls-set-dms-day'); if (dmsEl) dmsEl.value = settings.dmsPerDay;
+    const bizEl = el('ls-set-business-context'); if (bizEl) bizEl.value = settings.businessContext || '';
+    const themeEl = el('ls-set-theme'); if (themeEl) themeEl.value = settings.theme || 'dark';
 
     // Apply theme on load
     if (settings.theme === 'light') {
-      document.querySelector('#il-panel-root')?.classList.add('il-theme-light');
+      document.querySelector('#ls-panel-root')?.classList.add('ls-theme-light');
     } else {
-      document.querySelector('#il-panel-root')?.classList.remove('il-theme-light');
+      document.querySelector('#ls-panel-root')?.classList.remove('ls-theme-light');
     }
   }
 
@@ -1091,31 +1095,31 @@
   // ══════════════════════════════════════
 
   async function _startMessagingBatch(root) {
-    const ctx = ILContextDetector.getContext();
-    if (ctx.type !== ILContextDetector.TYPES.PROFILE) {
-      ILLogger.warn('Debes estar en un perfil de Instagram para usar el centro de mensajería');
+    const ctx = LSContextDetector.getContext();
+    if (ctx.type !== LSContextDetector.TYPES.PROFILE) {
+      LSLogger.warn('Debes estar en un perfil de Instagram para usar el centro de mensajería');
       return;
     }
 
-    const targetType = root.querySelector('input[name="il-msg-target"]:checked')?.value || 'followers';
-    const baseMessage = root.querySelector('#il-msg-base')?.value?.trim();
-    const numVariations = parseInt(root.querySelector('#il-msg-variations')?.value) || 20;
-    const tone = root.querySelector('#il-msg-tone')?.value || 'amigable';
-    const rules = root.querySelector('#il-msg-rules')?.value?.trim() || '';
-    const maxUsers = parseInt(root.querySelector('#il-msg-max-users')?.value) || 50;
+    const targetType = root.querySelector('input[name="ls-msg-target"]:checked')?.value || 'followers';
+    const baseMessage = root.querySelector('#ls-msg-base')?.value?.trim();
+    const numVariations = parseInt(root.querySelector('#ls-msg-variations')?.value) || 20;
+    const tone = root.querySelector('#ls-msg-tone')?.value || 'amigable';
+    const rules = root.querySelector('#ls-msg-rules')?.value?.trim() || '';
+    const maxUsers = parseInt(root.querySelector('#ls-msg-max-users')?.value) || 50;
 
     if (!baseMessage) {
-      ILLogger.warn('Escribe un mensaje base primero');
+      LSLogger.warn('Escribe un mensaje base primero');
       return;
     }
 
     // Get business context from settings
-    const settings = await ILStorage.getSettings();
+    const settings = await LSStorage.getSettings();
     const businessContext = settings.businessContext || '';
 
-    const progressContainer = root.querySelector('#il-msg-progress-container');
-    const progressFill = root.querySelector('#il-msg-progress-fill');
-    const progressText = root.querySelector('#il-msg-progress-text');
+    const progressContainer = root.querySelector('#ls-msg-progress-container');
+    const progressFill = root.querySelector('#ls-msg-progress-fill');
+    const progressText = root.querySelector('#ls-msg-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
 
     // Step 1: Generate message variations via API
@@ -1124,9 +1128,9 @@
 
     let variations;
     try {
-      variations = await ILMessaging.generateVariations(baseMessage, numVariations, tone, businessContext, rules);
+      variations = await LSMessaging.generateVariations(baseMessage, numVariations, tone, businessContext, rules);
     } catch (err) {
-      ILLogger.error(`Error al generar variaciones: ${err.message}`);
+      LSLogger.error(`Error al generar variaciones: ${err.message}`);
       if (progressText) progressText.textContent = '❌ Error generando variaciones';
       return;
     }
@@ -1136,34 +1140,34 @@
     if (progressFill) progressFill.style.width = '30%';
 
     const linkSelector = targetType === 'followers'
-      ? IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
-      : IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
+      ? LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
+      : LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
     const link = document.querySelector(linkSelector);
     if (!link) {
-      ILLogger.error(`No se encontró el enlace de ${targetType}`);
+      LSLogger.error(`No se encontró el enlace de ${targetType}`);
       if (progressText) progressText.textContent = `❌ Enlace de ${targetType} no encontrado`;
       return;
     }
 
-    ILUtils.simulateClick(link);
-    await ILUtils.sleep(2500);
+    LSUtils.simulateClick(link);
+    await LSUtils.sleep(2500);
 
-    const users = await ILScraper.scrapeFollowerList(maxUsers, (current, total) => {
+    const users = await LSScraper.scrapeFollowerList(maxUsers, (current, total) => {
       const pct = 30 + Math.round((current / total) * 40);
       if (progressFill) progressFill.style.width = pct + '%';
       if (progressText) progressText.textContent = `Extrayendo: ${current} / ${total}`;
     });
 
     if (users.length === 0) {
-      ILLogger.warn('No se encontraron usuarios para enviar mensajes');
+      LSLogger.warn('No se encontraron usuarios para enviar mensajes');
       if (progressText) progressText.textContent = '❌ No se encontraron usuarios';
       return;
     }
 
     // Close modal
-    const closeBtn = document.querySelector(IL_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
-    if (closeBtn) { ILUtils.simulateClick(closeBtn); await ILUtils.sleep(800); }
-    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ILUtils.sleep(500); }
+    const closeBtn = document.querySelector(LS_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
+    if (closeBtn) { LSUtils.simulateClick(closeBtn); await LSUtils.sleep(800); }
+    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await LSUtils.sleep(500); }
 
     // Step 3: Start batch send via ig.me/m/
     const usernames = users.slice(0, maxUsers).map(u => typeof u === 'string' ? u : u.username);
@@ -1171,9 +1175,9 @@
     if (progressText) progressText.textContent = `🚀 Iniciando envío: ${usernames.length} usuarios, ${variations.length} variaciones`;
     if (progressFill) progressFill.style.width = '80%';
 
-    ILLogger.success(`Lista extraída: ${usernames.length} usuarios. Iniciando envío con ${variations.length} variaciones...`);
+    LSLogger.success(`Lista extraída: ${usernames.length} usuarios. Iniciando envío con ${variations.length} variaciones...`);
 
-    await ILMessaging.batchSendWithVariations(usernames, variations);
+    await LSMessaging.batchSendWithVariations(usernames, variations);
     _showRPAControls();
     _refreshDailyStats();
   }
@@ -1183,36 +1187,36 @@
   // ══════════════════════════════════════
 
   async function _startFollowAction(root) {
-    const ctx = ILContextDetector.getContext();
-    if (ctx.type !== ILContextDetector.TYPES.PROFILE) {
-      ILLogger.warn('Debes estar en un perfil de Instagram para usar esta acción');
+    const ctx = LSContextDetector.getContext();
+    if (ctx.type !== LSContextDetector.TYPES.PROFILE) {
+      LSLogger.warn('Debes estar en un perfil de Instagram para usar esta acción');
       return;
     }
 
-    const actionType = root.querySelector('input[name="il-action-type"]:checked')?.value || 'follow';
-    const maxActions = parseInt(root.querySelector('#il-action-max')?.value) || 30;
+    const actionType = root.querySelector('input[name="ls-action-type"]:checked')?.value || 'follow';
+    const maxActions = parseInt(root.querySelector('#ls-action-max')?.value) || 30;
 
-    const progressContainer = root.querySelector('#il-action-progress-container');
-    const progressFill = root.querySelector('#il-action-progress-fill');
-    const progressText = root.querySelector('#il-action-progress-text');
+    const progressContainer = root.querySelector('#ls-action-progress-container');
+    const progressFill = root.querySelector('#ls-action-progress-fill');
+    const progressText = root.querySelector('#ls-action-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = 'Abriendo lista...';
 
     // Open the followers/following modal
     const listType = actionType === 'follow' ? 'followers' : 'following';
     const linkSelector = listType === 'followers'
-      ? IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
-      : IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
+      ? LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
+      : LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
     const link = document.querySelector(linkSelector);
-    if (!link) { ILLogger.error(`No se encontró el enlace de ${listType}`); return; }
+    if (!link) { LSLogger.error(`No se encontró el enlace de ${listType}`); return; }
 
-    ILUtils.simulateClick(link);
-    await ILUtils.sleep(2500);
+    LSUtils.simulateClick(link);
+    await LSUtils.sleep(2500);
 
     // Wait for dialog
-    const dialog = await ILUtils.waitForElement('[role="dialog"]', 5000);
+    const dialog = await LSUtils.waitForElement('[role="dialog"]', 5000);
     if (!dialog) {
-      ILLogger.error('No se encontró el diálogo de la lista');
+      LSLogger.error('No se encontró el diálogo de la lista');
       if (progressText) progressText.textContent = '❌ Diálogo no encontrado';
       return;
     }
@@ -1233,7 +1237,7 @@
       let lastH = 0, tries = 0;
       while (tries < 15) {
         scrollable.scrollTop = scrollable.scrollHeight;
-        await ILUtils.sleep(1200);
+        await LSUtils.sleep(1200);
         const btns = _findActionButtons(dialog, actionType);
         if (progressText) progressText.textContent = `Cargando usuarios... (${btns.length} encontrados)`;
         if (btns.length >= maxActions) break;
@@ -1247,52 +1251,52 @@
     const actionButtons = _findActionButtons(dialog, actionType);
     if (actionButtons.length === 0) {
       const label = actionType === 'follow' ? 'seguir' : 'dejar de seguir';
-      ILLogger.warn(`No se encontraron usuarios para ${label}`);
+      LSLogger.warn(`No se encontraron usuarios para ${label}`);
       if (progressText) progressText.textContent = `❌ No hay usuarios para ${label}`;
       return;
     }
 
     const toProcess = actionButtons.slice(0, maxActions);
-    ILLogger.info(`${toProcess.length} usuarios para ${actionType === 'follow' ? 'seguir' : 'dejar de seguir'}`);
+    LSLogger.info(`${toProcess.length} usuarios para ${actionType === 'follow' ? 'seguir' : 'dejar de seguir'}`);
     let successCount = 0;
 
     for (let i = 0; i < toProcess.length; i++) {
-      const check = await ILAntiBlock.preActionCheck('general');
+      const check = await LSAntiBlock.preActionCheck('general');
       if (!check.proceed) {
-        ILLogger.warn(`Acción detenida por seguridad: ${check.reason}`);
+        LSLogger.warn(`Acción detenida por seguridad: ${check.reason}`);
         if (progressText) progressText.textContent = `⚠️ Pausado: ${check.reason}`;
         break;
       }
 
       const { btn, username } = toProcess[i];
       btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      await ILUtils.sleep(500);
+      await LSUtils.sleep(500);
 
       const label = actionType === 'follow' ? 'Siguiendo' : 'Dejando de seguir';
       const icon = actionType === 'follow' ? '➕' : '➖';
       if (progressText) progressText.textContent = `${icon} ${label} (${i + 1}/${toProcess.length}) — @${username}`;
       if (progressFill) progressFill.style.width = Math.round((i + 1) / toProcess.length * 100) + '%';
 
-      ILUtils.simulateClick(btn);
-      await ILUtils.sleep(800);
+      LSUtils.simulateClick(btn);
+      await LSUtils.sleep(800);
 
       // For unfollow, Instagram shows a confirmation dialog
       if (actionType === 'unfollow') {
-        await ILUtils.sleep(1000);
+        await LSUtils.sleep(1000);
         const allDialogBtns = document.querySelectorAll('[role="dialog"] button');
         for (const cBtn of allDialogBtns) {
           const t = cBtn.textContent.trim().toLowerCase();
           if (t === 'unfollow' || t.includes('dejar de seguir')) {
-            ILUtils.simulateClick(cBtn);
-            await ILUtils.sleep(800);
+            LSUtils.simulateClick(cBtn);
+            await LSUtils.sleep(800);
             break;
           }
         }
       }
 
-      await ILAntiBlock.recordAction(actionType);
+      await LSAntiBlock.recordAction(actionType);
       successCount++;
-      ILLogger.success(`${actionType === 'follow' ? 'Seguido' : 'Dejado de seguir'}: @${username} ✓`);
+      LSLogger.success(`${actionType === 'follow' ? 'Seguido' : 'Dejado de seguir'}: @${username} ✓`);
 
       // Delay with countdown
       if (i < toProcess.length - 1) {
@@ -1301,13 +1305,13 @@
         while (Date.now() < endTime) {
           const rem = Math.ceil((endTime - Date.now()) / 1000);
           if (progressText) progressText.textContent = `⏳ Esperando ${rem}s... (${i + 1}/${toProcess.length})`;
-          await ILUtils.sleep(Math.min(1000, endTime - Date.now()));
+          await LSUtils.sleep(Math.min(1000, endTime - Date.now()));
         }
       }
     }
 
     if (progressText) progressText.textContent = `✅ Completado: ${successCount} usuarios ${actionType === 'follow' ? 'seguidos' : 'dejados de seguir'}`;
-    ILLogger.success(`Acción completada: ${successCount}/${toProcess.length}`);
+    LSLogger.success(`Acción completada: ${successCount}/${toProcess.length}`);
     _refreshDailyStats();
   }
 
@@ -1353,57 +1357,57 @@
   // ══════════════════════════════════════
 
   async function _startCommentBatch(root) {
-    const ctx = ILContextDetector.getContext();
-    if (ctx.type !== ILContextDetector.TYPES.PROFILE) {
-      ILLogger.warn('Debes estar en un perfil de Instagram para usar los comentarios');
+    const ctx = LSContextDetector.getContext();
+    if (ctx.type !== LSContextDetector.TYPES.PROFILE) {
+      LSLogger.warn('Debes estar en un perfil de Instagram para usar los comentarios');
       return;
     }
 
-    const targetType = root.querySelector('input[name="il-comment-target"]:checked')?.value || 'followers';
-    const tone = root.querySelector('#il-comment-tone')?.value || 'amigable';
-    const maxUsers = parseInt(root.querySelector('#il-comment-max')?.value) || 20;
-    const rulesText = root.querySelector('#il-comment-rules')?.value?.trim() || '';
+    const targetType = root.querySelector('input[name="ls-comment-target"]:checked')?.value || 'followers';
+    const tone = root.querySelector('#ls-comment-tone')?.value || 'amigable';
+    const maxUsers = parseInt(root.querySelector('#ls-comment-max')?.value) || 20;
+    const rulesText = root.querySelector('#ls-comment-rules')?.value?.trim() || '';
     const rules = rulesText ? [rulesText] : [];
 
-    const progressContainer = root.querySelector('#il-comment-progress-container');
-    const progressFill = root.querySelector('#il-comment-progress-fill');
-    const progressText = root.querySelector('#il-comment-progress-text');
+    const progressContainer = root.querySelector('#ls-comment-progress-container');
+    const progressFill = root.querySelector('#ls-comment-progress-fill');
+    const progressText = root.querySelector('#ls-comment-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = 'Extrayendo lista de usuarios...';
 
     // Step 1: Open modal and extract usernames
     const linkSelector = targetType === 'followers'
-      ? IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
-      : IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
+      ? LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
+      : LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
     const link = document.querySelector(linkSelector);
     if (!link) {
-      ILLogger.error(`No se encontró el enlace de ${targetType}`);
+      LSLogger.error(`No se encontró el enlace de ${targetType}`);
       if (progressText) progressText.textContent = `❌ Enlace de ${targetType} no encontrado`;
       return;
     }
 
-    ILUtils.simulateClick(link);
-    await ILUtils.sleep(2500);
+    LSUtils.simulateClick(link);
+    await LSUtils.sleep(2500);
 
-    const users = await ILScraper.scrapeFollowerList(maxUsers, (current, total) => {
+    const users = await LSScraper.scrapeFollowerList(maxUsers, (current, total) => {
       if (progressText) progressText.textContent = `Extrayendo: ${current} / ${total}`;
       if (progressFill) progressFill.style.width = Math.round((current / Math.max(total, 1)) * 30) + '%';
     });
 
     if (users.length === 0) {
-      ILLogger.warn('No se encontraron usuarios');
+      LSLogger.warn('No se encontraron usuarios');
       if (progressText) progressText.textContent = '❌ No se encontraron usuarios';
       return;
     }
 
     // Close modal
-    const closeBtn = document.querySelector(IL_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
-    if (closeBtn) { ILUtils.simulateClick(closeBtn); await ILUtils.sleep(800); }
-    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ILUtils.sleep(500); }
+    const closeBtn = document.querySelector(LS_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
+    if (closeBtn) { LSUtils.simulateClick(closeBtn); await LSUtils.sleep(800); }
+    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await LSUtils.sleep(500); }
 
     const usernames = users.slice(0, maxUsers).map(u => typeof u === 'string' ? u : u.username);
 
-    ILLogger.info(`${usernames.length} usuarios extraídos. Iniciando comentarios...`);
+    LSLogger.info(`${usernames.length} usuarios extraídos. Iniciando comentarios...`);
 
     // Save comment job to storage (survives page reloads)
     const commentJob = {
@@ -1415,7 +1419,7 @@
       skipCount: 0,
     };
 
-    await new Promise(r => chrome.storage.local.set({ il_comment_job: JSON.stringify(commentJob) }, r));
+    await new Promise(r => chrome.storage.local.set({ LS_comment_job: JSON.stringify(commentJob) }, r));
 
     // Start processing the first user
     await _processNextComment(commentJob);
@@ -1427,9 +1431,9 @@
    */
   async function _processNextComment(job) {
     if (job.currentIndex >= job.usernames.length) {
-      chrome.storage.local.remove('il_comment_job');
-      ILLogger.success(`✅ Comentarios completados: ${job.successCount} comentados, ${job.skipCount} omitidos`);
-      const progressText = document.querySelector('#il-comment-progress-text');
+      chrome.storage.local.remove('LS_comment_job');
+      LSLogger.success(`✅ Comentarios completados: ${job.successCount} comentados, ${job.skipCount} omitidos`);
+      const progressText = document.querySelector('#ls-comment-progress-text');
       if (progressText) progressText.textContent = `✅ Completado: ${job.successCount} comentados, ${job.skipCount} omitidos`;
       return;
     }
@@ -1438,15 +1442,15 @@
     const total = job.usernames.length;
     const idx = job.currentIndex + 1;
 
-    ILLogger.info(`💬 Comentarios (${idx}/${total}) — Navegando a @${username}...`);
+    LSLogger.info(`💬 Comentarios (${idx}/${total}) — Navegando a @${username}...`);
 
-    const progressText = document.querySelector('#il-comment-progress-text');
-    const progressFill = document.querySelector('#il-comment-progress-fill');
+    const progressText = document.querySelector('#ls-comment-progress-text');
+    const progressFill = document.querySelector('#ls-comment-progress-fill');
     if (progressText) progressText.textContent = `🔗 Navegando (${idx}/${total}) — @${username}`;
     if (progressFill) progressFill.style.width = Math.round((idx / total) * 100) + '%';
 
     // Save job state before navigating (page will reload)
-    await new Promise(r => chrome.storage.local.set({ il_comment_job: JSON.stringify(job) }, r));
+    await new Promise(r => chrome.storage.local.set({ LS_comment_job: JSON.stringify(job) }, r));
 
     // Navigate to profile
     window.location.href = `https://www.instagram.com/${username}/`;
@@ -1457,38 +1461,38 @@
    * Called from initialization if a comment job exists in storage.
    */
   async function _resumeCommentJob() {
-    const data = await new Promise(r => chrome.storage.local.get('il_comment_job', r));
-    if (!data.il_comment_job) return false;
+    const data = await new Promise(r => chrome.storage.local.get('LS_comment_job', r));
+    if (!data.LS_comment_job) return false;
 
     let job;
-    try { job = JSON.parse(data.il_comment_job); } catch (e) { chrome.storage.local.remove('il_comment_job'); return false; }
+    try { job = JSON.parse(data.LS_comment_job); } catch (e) { chrome.storage.local.remove('LS_comment_job'); return false; }
 
     const username = job.usernames[job.currentIndex];
     const total = job.usernames.length;
     const idx = job.currentIndex + 1;
 
-    ILLogger.info(`♻️ Reanudando comentarios (${idx}/${total}) — @${username}`);
+    LSLogger.info(`♻️ Reanudando comentarios (${idx}/${total}) — @${username}`);
 
     // Switch to Actions tab and show progress bar
     setTimeout(() => {
-      const actionsTab = document.querySelector('.il-tab[data-tab="actions"]');
+      const actionsTab = document.querySelector('.ls-tab[data-tab="actions"]');
       if (actionsTab) actionsTab.click();
     }, 500);
 
-    const progressContainer = document.querySelector('#il-comment-progress-container');
-    const progressFill = document.querySelector('#il-comment-progress-fill');
-    const progressText = document.querySelector('#il-comment-progress-text');
+    const progressContainer = document.querySelector('#ls-comment-progress-container');
+    const progressFill = document.querySelector('#ls-comment-progress-fill');
+    const progressText = document.querySelector('#ls-comment-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = `💬 Procesando (${idx}/${total}) — @${username}`;
     if (progressFill) progressFill.style.width = Math.round((idx / total) * 100) + '%';
 
     // Wait for profile to load
-    await ILUtils.sleep(4000);
+    await LSUtils.sleep(4000);
 
     // Step 1: Find the latest post on the profile
-    const postLinks = document.querySelectorAll(IL_CONSTANTS.SELECTORS.POST.GRID_ITEMS);
+    const postLinks = document.querySelectorAll(LS_CONSTANTS.SELECTORS.POST.GRID_ITEMS);
     if (!postLinks || postLinks.length === 0) {
-      ILLogger.warn(`@${username}: No tiene publicaciones — omitido`);
+      LSLogger.warn(`@${username}: No tiene publicaciones — omitido`);
       job.skipCount++;
       job.currentIndex++;
       await _delayWithCountdown(job, idx, total);
@@ -1497,17 +1501,17 @@
     }
 
     // Click the first (latest) post
-    ILLogger.info(`@${username}: Abriendo última publicación...`);
-    ILUtils.simulateClick(postLinks[0]);
-    await ILUtils.sleep(3000);
+    LSLogger.info(`@${username}: Abriendo última publicación...`);
+    LSUtils.simulateClick(postLinks[0]);
+    await LSUtils.sleep(3000);
 
     // Step 2: Extract caption text from the post
     const caption = _extractPostCaption();
 
     if (!caption || caption.length < 5) {
-      ILLogger.warn(`@${username}: No tiene texto en su publicación — omitido`);
+      LSLogger.warn(`@${username}: No tiene texto en su publicación — omitido`);
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await ILUtils.sleep(500);
+      await LSUtils.sleep(500);
       job.skipCount++;
       job.currentIndex++;
       await _delayWithCountdown(job, idx, total);
@@ -1515,17 +1519,17 @@
       return true;
     }
 
-    ILLogger.info(`@${username}: Caption encontrado (${caption.length} chars). Generando comentario...`);
+    LSLogger.info(`@${username}: Caption encontrado (${caption.length} chars). Generando comentario...`);
     if (progressText) progressText.textContent = `🤖 Generando comentario (${idx}/${total}) — @${username}`;
 
     // Step 3: Call API to generate comment
     let comment;
     try {
-      comment = await ILMessaging.generateComment(caption, job.tone, job.rules);
+      comment = await LSMessaging.generateComment(caption, job.tone, job.rules);
     } catch (err) {
-      ILLogger.error(`@${username}: Error API — ${err.message}`);
+      LSLogger.error(`@${username}: Error API — ${err.message}`);
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await ILUtils.sleep(500);
+      await LSUtils.sleep(500);
       job.skipCount++;
       job.currentIndex++;
       await _delayWithCountdown(job, idx, total);
@@ -1533,7 +1537,7 @@
       return true;
     }
 
-    ILLogger.info(`@${username}: Comentario: "${comment}"`);
+    LSLogger.info(`@${username}: Comentario: "${comment}"`);
     if (progressText) progressText.textContent = `✍️ Escribiendo comentario (${idx}/${total}) — @${username}`;
 
     // Step 4: Find and activate the comment input
@@ -1553,7 +1557,7 @@
     for (const sel of textareaSelectors) {
       commentInput = document.querySelector(sel);
       if (commentInput) {
-        ILLogger.info(`@${username}: Textarea encontrada con: ${sel}`);
+        LSLogger.info(`@${username}: Textarea encontrada con: ${sel}`);
         break;
       }
     }
@@ -1564,9 +1568,9 @@
       for (const el of placeholders) {
         const text = el.textContent?.trim()?.toLowerCase() || '';
         if ((text.includes('add a comment') || text.includes('añade un comentario') || text.includes('agrega un comentario')) && el.offsetParent !== null) {
-          ILLogger.info(`@${username}: Clickeando placeholder de comentario para expandir...`);
-          ILUtils.simulateClick(el);
-          await ILUtils.sleep(1500);
+          LSLogger.info(`@${username}: Clickeando placeholder de comentario para expandir...`);
+          LSUtils.simulateClick(el);
+          await LSUtils.sleep(1500);
           // Now search for the textarea again
           for (const sel of textareaSelectors) {
             commentInput = document.querySelector(sel);
@@ -1584,16 +1588,16 @@
         // Skip the main post contenteditable (if any), look for comment-related ones
         if (el.offsetParent !== null) {
           commentInput = el;
-          ILLogger.info(`@${username}: Contenteditable encontrado como alternativa`);
+          LSLogger.info(`@${username}: Contenteditable encontrado como alternativa`);
           break;
         }
       }
     }
 
     if (!commentInput) {
-      ILLogger.warn(`@${username}: Campo de comentarios no encontrado — omitido`);
+      LSLogger.warn(`@${username}: Campo de comentarios no encontrado — omitido`);
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await ILUtils.sleep(500);
+      await LSUtils.sleep(500);
       job.skipCount++;
       job.currentIndex++;
       await _delayWithCountdown(job, idx, total);
@@ -1602,15 +1606,15 @@
     }
 
     // Focus and click the input
-    ILUtils.simulateClick(commentInput);
-    await ILUtils.sleep(800);
+    LSUtils.simulateClick(commentInput);
+    await LSUtils.sleep(800);
     commentInput.focus();
-    await ILUtils.sleep(300);
+    await LSUtils.sleep(300);
 
     // Type the comment character by character (human-like, anti-detection)
-    ILLogger.info(`@${username}: Escribiendo comentario en ${commentInput.tagName}...`);
-    await ILUtils.simulateType(commentInput, comment);
-    await ILUtils.sleep(1500);
+    LSLogger.info(`@${username}: Escribiendo comentario en ${commentInput.tagName}...`);
+    await LSUtils.simulateType(commentInput, comment);
+    await LSUtils.sleep(1500);
 
     // Step 5: Submit comment
     // Look for "Post" / "Publicar" button that appears after typing
@@ -1622,30 +1626,30 @@
       const text = btn.textContent.trim().toLowerCase();
       if ((text === 'post' || text === 'publicar') && btn.offsetParent !== null) {
         submitBtn = btn;
-        ILLogger.info(`@${username}: Botón de publicar encontrado: "${btn.textContent.trim()}"`);
+        LSLogger.info(`@${username}: Botón de publicar encontrado: "${btn.textContent.trim()}"`);
         break;
       }
     }
 
     if (submitBtn) {
-      ILUtils.simulateClick(submitBtn);
-      await ILUtils.sleep(2500);
-      ILLogger.success(`@${username}: Comentario publicado ✓`);
-      await ILAntiBlock.recordAction('comment');
+      LSUtils.simulateClick(submitBtn);
+      await LSUtils.sleep(2500);
+      LSLogger.success(`@${username}: Comentario publicado ✓`);
+      await LSAntiBlock.recordAction('comment');
       job.successCount++;
     } else {
       // Fallback: try submitting with Enter
-      ILLogger.warn(`@${username}: Botón de publicar no encontrado, intentando con Enter...`);
+      LSLogger.warn(`@${username}: Botón de publicar no encontrado, intentando con Enter...`);
       commentInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      await ILUtils.sleep(2000);
-      ILLogger.success(`@${username}: Comentario enviado (via Enter) ✓`);
-      await ILAntiBlock.recordAction('comment');
+      await LSUtils.sleep(2000);
+      LSLogger.success(`@${username}: Comentario enviado (via Enter) ✓`);
+      await LSAntiBlock.recordAction('comment');
       job.successCount++;
     }
 
     // Close post modal
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await ILUtils.sleep(500);
+    await LSUtils.sleep(500);
 
     if (progressText) progressText.textContent = `✅ Comentado (${idx}/${total}) — @${username}`;
 
@@ -1696,11 +1700,11 @@
   async function _delayWithCountdown(job, idx, total) {
     const delay = Math.floor(Math.random() * 5000) + 5000; // 5-10s between profiles
     const endTime = Date.now() + delay;
-    const progressText = document.querySelector('#il-comment-progress-text');
+    const progressText = document.querySelector('#ls-comment-progress-text');
     while (Date.now() < endTime) {
       const rem = Math.ceil((endTime - Date.now()) / 1000);
       if (progressText) progressText.textContent = `⏳ Esperando ${rem}s... (${idx}/${total})`;
-      await ILUtils.sleep(Math.min(1000, endTime - Date.now()));
+      await LSUtils.sleep(Math.min(1000, endTime - Date.now()));
     }
   }
   /**
@@ -1718,7 +1722,7 @@
       const response = await chrome.runtime.sendMessage({ type: 'EXECUTE_LIKE_CLICK' });
       return response?.result || 'not_found';
     } catch (err) {
-      ILLogger.error(`Error ejecutando like en main world: ${err.message}`);
+      LSLogger.error(`Error ejecutando like en main world: ${err.message}`);
       return 'not_found';
     }
   }
@@ -1747,52 +1751,52 @@
   // ══════════════════════════════════════
 
   async function _startAutoLikeBatch(root) {
-    const ctx = ILContextDetector.getContext();
-    if (ctx.type !== ILContextDetector.TYPES.PROFILE) {
-      ILLogger.warn('Debes estar en un perfil de Instagram para usar auto-likes');
+    const ctx = LSContextDetector.getContext();
+    if (ctx.type !== LSContextDetector.TYPES.PROFILE) {
+      LSLogger.warn('Debes estar en un perfil de Instagram para usar auto-likes');
       return;
     }
 
-    const targetType = root.querySelector('input[name="il-like-target"]:checked')?.value || 'followers';
-    const postsPerUser = parseInt(root.querySelector('#il-like-posts-per-user')?.value) || 3;
-    const maxUsers = parseInt(root.querySelector('#il-like-max')?.value) || 20;
+    const targetType = root.querySelector('input[name="ls-like-target"]:checked')?.value || 'followers';
+    const postsPerUser = parseInt(root.querySelector('#ls-like-posts-per-user')?.value) || 3;
+    const maxUsers = parseInt(root.querySelector('#ls-like-max')?.value) || 20;
 
-    const progressContainer = root.querySelector('#il-like-progress-container');
-    const progressFill = root.querySelector('#il-like-progress-fill');
-    const progressText = root.querySelector('#il-like-progress-text');
+    const progressContainer = root.querySelector('#ls-like-progress-container');
+    const progressFill = root.querySelector('#ls-like-progress-fill');
+    const progressText = root.querySelector('#ls-like-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = 'Extrayendo lista de usuarios...';
 
     const linkSelector = targetType === 'followers'
-      ? IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
-      : IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
+      ? LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK
+      : LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWING_LINK;
     const link = document.querySelector(linkSelector);
     if (!link) {
-      ILLogger.error(`No se encontró el enlace de ${targetType}`);
+      LSLogger.error(`No se encontró el enlace de ${targetType}`);
       if (progressText) progressText.textContent = `❌ Enlace de ${targetType} no encontrado`;
       return;
     }
 
-    ILUtils.simulateClick(link);
-    await ILUtils.sleep(2500);
+    LSUtils.simulateClick(link);
+    await LSUtils.sleep(2500);
 
-    const users = await ILScraper.scrapeFollowerList(maxUsers, (current, total) => {
+    const users = await LSScraper.scrapeFollowerList(maxUsers, (current, total) => {
       if (progressText) progressText.textContent = `Extrayendo: ${current} / ${total}`;
       if (progressFill) progressFill.style.width = Math.round((current / Math.max(total, 1)) * 30) + '%';
     });
 
     if (users.length === 0) {
-      ILLogger.warn('No se encontraron usuarios');
+      LSLogger.warn('No se encontraron usuarios');
       if (progressText) progressText.textContent = '❌ No se encontraron usuarios';
       return;
     }
 
-    const closeBtn = document.querySelector(IL_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
-    if (closeBtn) { ILUtils.simulateClick(closeBtn); await ILUtils.sleep(800); }
-    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ILUtils.sleep(500); }
+    const closeBtn = document.querySelector(LS_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
+    if (closeBtn) { LSUtils.simulateClick(closeBtn); await LSUtils.sleep(800); }
+    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await LSUtils.sleep(500); }
 
     const usernames = users.slice(0, maxUsers).map(u => typeof u === 'string' ? u : u.username);
-    ILLogger.info(`${usernames.length} usuarios extraídos. Iniciando likes...`);
+    LSLogger.info(`${usernames.length} usuarios extraídos. Iniciando likes...`);
 
     const likeJob = {
       usernames,
@@ -1802,15 +1806,15 @@
       skipCount: 0,
     };
 
-    await new Promise(r => chrome.storage.local.set({ il_like_job: JSON.stringify(likeJob) }, r));
+    await new Promise(r => chrome.storage.local.set({ LS_like_job: JSON.stringify(likeJob) }, r));
     await _processNextLike(likeJob);
   }
 
   async function _processNextLike(job) {
     if (job.currentIndex >= job.usernames.length) {
-      chrome.storage.local.remove('il_like_job');
-      ILLogger.success(`✅ Likes completados: ${job.successCount} likes, ${job.skipCount} omitidos`);
-      const progressText = document.querySelector('#il-like-progress-text');
+      chrome.storage.local.remove('LS_like_job');
+      LSLogger.success(`✅ Likes completados: ${job.successCount} likes, ${job.skipCount} omitidos`);
+      const progressText = document.querySelector('#ls-like-progress-text');
       if (progressText) progressText.textContent = `✅ Completado: ${job.successCount} likes, ${job.skipCount} omitidos`;
       return;
     }
@@ -1819,48 +1823,48 @@
     const total = job.usernames.length;
     const idx = job.currentIndex + 1;
 
-    ILLogger.info(`❤️ Likes (${idx}/${total}) — Navegando a @${username}...`);
+    LSLogger.info(`❤️ Likes (${idx}/${total}) — Navegando a @${username}...`);
 
-    const progressText = document.querySelector('#il-like-progress-text');
-    const progressFill = document.querySelector('#il-like-progress-fill');
+    const progressText = document.querySelector('#ls-like-progress-text');
+    const progressFill = document.querySelector('#ls-like-progress-fill');
     if (progressText) progressText.textContent = `🔗 Navegando (${idx}/${total}) — @${username}`;
     if (progressFill) progressFill.style.width = Math.round((idx / total) * 100) + '%';
 
-    await new Promise(r => chrome.storage.local.set({ il_like_job: JSON.stringify(job) }, r));
+    await new Promise(r => chrome.storage.local.set({ LS_like_job: JSON.stringify(job) }, r));
     window.location.href = `https://www.instagram.com/${username}/`;
   }
 
   async function _resumeAutoLikeJob() {
-    const data = await new Promise(r => chrome.storage.local.get('il_like_job', r));
-    if (!data.il_like_job) return false;
+    const data = await new Promise(r => chrome.storage.local.get('LS_like_job', r));
+    if (!data.LS_like_job) return false;
 
     let job;
-    try { job = JSON.parse(data.il_like_job); } catch (e) { chrome.storage.local.remove('il_like_job'); return false; }
+    try { job = JSON.parse(data.LS_like_job); } catch (e) { chrome.storage.local.remove('LS_like_job'); return false; }
 
     const username = job.usernames[job.currentIndex];
     const total = job.usernames.length;
     const idx = job.currentIndex + 1;
 
-    ILLogger.info(`♻️ Reanudando likes (${idx}/${total}) — @${username}`);
+    LSLogger.info(`♻️ Reanudando likes (${idx}/${total}) — @${username}`);
 
     setTimeout(() => {
-      const actionsTab = document.querySelector('.il-tab[data-tab="actions"]');
+      const actionsTab = document.querySelector('.ls-tab[data-tab="actions"]');
       if (actionsTab) actionsTab.click();
     }, 500);
 
-    const progressContainer = document.querySelector('#il-like-progress-container');
-    const progressFill = document.querySelector('#il-like-progress-fill');
-    const progressText = document.querySelector('#il-like-progress-text');
+    const progressContainer = document.querySelector('#ls-like-progress-container');
+    const progressFill = document.querySelector('#ls-like-progress-fill');
+    const progressText = document.querySelector('#ls-like-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = `❤️ Procesando (${idx}/${total}) — @${username}`;
     if (progressFill) progressFill.style.width = Math.round((idx / total) * 100) + '%';
 
-    await ILUtils.sleep(4000);
+    await LSUtils.sleep(4000);
 
     // Find posts
-    const postLinks = document.querySelectorAll(IL_CONSTANTS.SELECTORS.POST.GRID_ITEMS);
+    const postLinks = document.querySelectorAll(LS_CONSTANTS.SELECTORS.POST.GRID_ITEMS);
     if (!postLinks || postLinks.length === 0) {
-      ILLogger.warn(`@${username}: No tiene publicaciones — omitido`);
+      LSLogger.warn(`@${username}: No tiene publicaciones — omitido`);
       job.skipCount++;
       job.currentIndex++;
       await _delayWithCountdown(job, idx, total);
@@ -1869,38 +1873,38 @@
     }
 
     // Click first post to open modal
-    ILUtils.simulateClick(postLinks[0]);
-    await ILUtils.sleep(3000);
+    LSUtils.simulateClick(postLinks[0]);
+    await LSUtils.sleep(3000);
 
     let likesGiven = 0;
     for (let p = 0; p < job.postsPerUser; p++) {
       const likeResult = await _findAndClickVisibleLikeButton();
 
       if (likeResult === 'already_liked') {
-        ILLogger.info(`@${username}: Post ${p + 1} ya tiene like — saltando`);
+        LSLogger.info(`@${username}: Post ${p + 1} ya tiene like — saltando`);
       } else if (likeResult === 'liked') {
-        await ILUtils.sleep(1500);
-        ILLogger.success(`@${username}: ❤️ Like #${p + 1}`);
+        await LSUtils.sleep(1500);
+        LSLogger.success(`@${username}: ❤️ Like #${p + 1}`);
         likesGiven++;
-        await ILAntiBlock.recordAction('like');
+        await LSAntiBlock.recordAction('like');
       } else {
-        ILLogger.warn(`@${username}: Botón de like no encontrado en post ${p + 1}`);
+        LSLogger.warn(`@${username}: Botón de like no encontrado en post ${p + 1}`);
       }
 
       // Navigate to next post if needed
       if (p < job.postsPerUser - 1) {
-        ILLogger.info(`@${username}: Flecha Derecha -> Siguiente post`);
+        LSLogger.info(`@${username}: Flecha Derecha -> Siguiente post`);
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, which: 39, bubbles: true }));
-        await ILUtils.sleep(200);
+        await LSUtils.sleep(200);
         document.dispatchEvent(new KeyboardEvent('keyup',   { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, which: 39, bubbles: true }));
         
-        await ILUtils.sleep(3000); // Darle tiempo al modal de cargar la siguiente imagen
+        await LSUtils.sleep(3000); // Darle tiempo al modal de cargar la siguiente imagen
       }
     }
 
     // Close post modal
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await ILUtils.sleep(500);
+    await LSUtils.sleep(500);
 
     job.successCount += likesGiven;
     if (likesGiven === 0) job.skipCount++;
@@ -1917,21 +1921,21 @@
   // ══════════════════════════════════════
 
   async function _startStoryInteraction(root) {
-    const maxStories = parseInt(root.querySelector('#il-story-max')?.value) || 10;
+    const maxStories = parseInt(root.querySelector('#ls-story-max')?.value) || 10;
 
-    const progressContainer = root.querySelector('#il-story-progress-container');
-    const progressFill = root.querySelector('#il-story-progress-fill');
-    const progressText = root.querySelector('#il-story-progress-text');
+    const progressContainer = root.querySelector('#ls-story-progress-container');
+    const progressFill = root.querySelector('#ls-story-progress-fill');
+    const progressText = root.querySelector('#ls-story-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = 'Navegando al inicio...';
 
     // Navigate to home if not already there
     if (!window.location.pathname.match(/^\/$/)) {
-      ILLogger.info('📖 Navegando al inicio de Instagram...');
+      LSLogger.info('📖 Navegando al inicio de Instagram...');
       window.location.href = 'https://www.instagram.com/';
       // Save story job to resume after navigation
       await new Promise(r => chrome.storage.local.set({
-        il_story_job: JSON.stringify({ maxStories, currentIndex: 0, likeCount: 0 })
+        LS_story_job: JSON.stringify({ maxStories, currentIndex: 0, likeCount: 0 })
       }, r));
       return;
     }
@@ -1940,32 +1944,32 @@
   }
 
   async function _executeStoryInteraction(maxStories, progressFill, progressText) {
-    await ILUtils.sleep(3000);
+    await LSUtils.sleep(3000);
 
     // Find story circles at the top of the feed to OPEN stories first
-    ILLogger.info(`📖 Buscando historias en el Feed...`);
+    LSLogger.info(`📖 Buscando historias en el Feed...`);
     const storyButtons = document.querySelectorAll('div[role="button"]:has(canvas), header li button, div[role="list"] button, div[role="listbox"] button');
     
     if (!storyButtons || storyButtons.length === 0) {
       const storyItems = document.querySelectorAll('ul li canvas, div[role="menu"] canvas');
       if (!storyItems || storyItems.length === 0) {
-        ILLogger.warn('No se encontraron historias en el feed');
+        LSLogger.warn('No se encontraron historias en el feed');
         if (progressText) progressText.textContent = '❌ No se encontraron historias';
         return;
       }
       const firstStory = storyItems[0]?.closest('button') || storyItems[0]?.closest('div[role="button"]') || storyItems[0]?.closest('li');
       if (firstStory) {
         firstStory.click();
-        await ILUtils.sleep(3000);
+        await LSUtils.sleep(3000);
       }
     } else {
       storyButtons[0].click();
-      await ILUtils.sleep(3000);
+      await LSUtils.sleep(3000);
     }
 
     // Now we're in the story viewer
     // We use a MutationObserver with human timings instead of a strict for-loop
-    ILLogger.info(`📖 Iniciando observador de historias (Max: ${maxStories})`);
+    LSLogger.info(`📖 Iniciando observador de historias (Max: ${maxStories})`);
 
     // Safety fallback flag
     let stopObserver = false;
@@ -1984,22 +1988,22 @@
           try {
             // 1. Human delay logic: Watch the story for 3 to 8 seconds randomly
             const delay = Math.floor(Math.random() * 5000) + 3000;
-            ILLogger.info(`📖 Viendo historia por ${Math.round(delay / 1000)}s...`);
-            await ILUtils.sleep(delay);
+            LSLogger.info(`📖 Viendo historia por ${Math.round(delay / 1000)}s...`);
+            await LSUtils.sleep(delay);
 
             // 2. Simulating Human Decision: Usually like it, sometimes skip it.
             const shouldLike = Math.random() > 0.2; // 80% chance to like
             if (shouldLike) {
               const likeResult = await _findAndClickVisibleLikeButton();
               if (likeResult === 'liked') {
-                ILLogger.info(`📖 ❤️ Like enviado a historia`);
-                await ILUtils.sleep(1000);
-                await ILAntiBlock.recordAction('story_like');
+                LSLogger.info(`📖 ❤️ Like enviado a historia`);
+                await LSUtils.sleep(1000);
+                await LSAntiBlock.recordAction('story_like');
               } else {
-                ILLogger.warn(`📖 Like button desapareció antes de hacer click`);
+                LSLogger.warn(`📖 Like button desapareció antes de hacer click`);
               }
             } else {
-              ILLogger.info(`📖 Decisión: No darle like (simulando humano).`);
+              LSLogger.info(`📖 Decisión: No darle like (simulando humano).`);
             }
 
             storiesProcessed++;
@@ -2014,15 +2018,15 @@
             }
 
             // 3. Move to the next story natively avoiding dirty clicks
-            ILLogger.info(`📖 Pasando a la siguiente historia...`);
+            LSLogger.info(`📖 Pasando a la siguiente historia...`);
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, which: 39, bubbles: true }));
             document.dispatchEvent(new KeyboardEvent('keyup',   { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, which: 39, bubbles: true }));
 
           } catch (error) {
-            ILLogger.error(`Error procesando historia: ${error}`);
+            LSLogger.error(`Error procesando historia: ${error}`);
           } finally {
             // Buffer to allow DOM to clean up and avoid firing on same story
-            await ILUtils.sleep(1500);
+            await LSUtils.sleep(1500);
             isActing = false;
           }
         }
@@ -2034,7 +2038,7 @@
       // Killswitch to avoid infinite waits
       setTimeout(() => {
         if (!stopObserver) {
-           ILLogger.warn('⏳ Tiempo límite esperando historias excedido.');
+           LSLogger.warn('⏳ Tiempo límite esperando historias excedido.');
            stopObserver = true;
            observer.disconnect();
            resolve();
@@ -2043,9 +2047,9 @@
 
     });
 
-    ILLogger.success('✅ Interacción de historias completada.');
+    LSLogger.success('✅ Interacción de historias completada.');
     if (progressText) progressText.textContent = '✅ Historias completadas';
-    chrome.storage.local.remove('il_story_job');
+    chrome.storage.local.remove('LS_story_job');
   }
 
   // ══════════════════════════════════════
@@ -2053,47 +2057,47 @@
   // ══════════════════════════════════════
   /*
   async function _startCloseFriendsBatch(root) {
-    const ctx = ILContextDetector.getContext();
-    if (ctx.type !== ILContextDetector.TYPES.PROFILE) {
-      ILLogger.warn('Debes estar en un perfil de Instagram para usar Close Friends');
+    const ctx = LSContextDetector.getContext();
+    if (ctx.type !== LSContextDetector.TYPES.PROFILE) {
+      LSLogger.warn('Debes estar en un perfil de Instagram para usar Close Friends');
       return;
     }
 
-    const maxUsers = parseInt(root.querySelector('#il-cf-max')?.value) || 30;
+    const maxUsers = parseInt(root.querySelector('#ls-cf-max')?.value) || 30;
 
-    const progressContainer = root.querySelector('#il-cf-progress-container');
-    const progressFill = root.querySelector('#il-cf-progress-fill');
-    const progressText = root.querySelector('#il-cf-progress-text');
+    const progressContainer = root.querySelector('#ls-cf-progress-container');
+    const progressFill = root.querySelector('#ls-cf-progress-fill');
+    const progressText = root.querySelector('#ls-cf-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = 'Extrayendo lista de seguidores...';
 
-    const link = document.querySelector(IL_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK);
+    const link = document.querySelector(LS_CONSTANTS.SELECTORS.PROFILE.FOLLOWERS_LINK);
     if (!link) {
-      ILLogger.error('No se encontró el enlace de followers');
+      LSLogger.error('No se encontró el enlace de followers');
       if (progressText) progressText.textContent = '❌ Enlace de followers no encontrado';
       return;
     }
 
-    ILUtils.simulateClick(link);
-    await ILUtils.sleep(2500);
+    LSUtils.simulateClick(link);
+    await LSUtils.sleep(2500);
 
-    const users = await ILScraper.scrapeFollowerList(maxUsers, (current, total) => {
+    const users = await LSScraper.scrapeFollowerList(maxUsers, (current, total) => {
       if (progressText) progressText.textContent = `Extrayendo: ${current} / ${total}`;
       if (progressFill) progressFill.style.width = Math.round((current / Math.max(total, 1)) * 30) + '%';
     });
 
     if (users.length === 0) {
-      ILLogger.warn('No se encontraron usuarios');
+      LSLogger.warn('No se encontraron usuarios');
       if (progressText) progressText.textContent = '❌ No se encontraron usuarios';
       return;
     }
 
-    const closeBtn = document.querySelector(IL_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
-    if (closeBtn) { ILUtils.simulateClick(closeBtn); await ILUtils.sleep(800); }
-    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ILUtils.sleep(500); }
+    const closeBtn = document.querySelector(LS_CONSTANTS.SELECTORS.MODAL.CLOSE_BUTTON);
+    if (closeBtn) { LSUtils.simulateClick(closeBtn); await LSUtils.sleep(800); }
+    else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await LSUtils.sleep(500); }
 
     const usernames = users.slice(0, maxUsers).map(u => typeof u === 'string' ? u : u.username);
-    ILLogger.info(`${usernames.length} followers extraídos. Iniciando Close Friends...`);
+    LSLogger.info(`${usernames.length} followers extraídos. Iniciando Close Friends...`);
 
     const cfJob = {
       usernames,
@@ -2103,15 +2107,15 @@
       skipCount: 0,
     };
 
-    await new Promise(r => chrome.storage.local.set({ il_cf_job: JSON.stringify(cfJob) }, r));
+    await new Promise(r => chrome.storage.local.set({ LS_cf_job: JSON.stringify(cfJob) }, r));
     await _processNextCloseFriend(cfJob);
   }
 
   async function _processNextCloseFriend(job) {
     if (job.currentIndex >= job.usernames.length) {
-      chrome.storage.local.remove('il_cf_job');
-      ILLogger.success(`✅ Close Friends completado: ${job.addedCount} agregados, ${job.alreadyCount} ya estaban, ${job.skipCount} omitidos`);
-      const progressText = document.querySelector('#il-cf-progress-text');
+      chrome.storage.local.remove('LS_cf_job');
+      LSLogger.success(`✅ Close Friends completado: ${job.addedCount} agregados, ${job.alreadyCount} ya estaban, ${job.skipCount} omitidos`);
+      const progressText = document.querySelector('#ls-cf-progress-text');
       if (progressText) progressText.textContent = `✅ Completado: ${job.addedCount} agregados, ${job.alreadyCount} ya estaban`;
       return;
     }
@@ -2120,43 +2124,43 @@
     const total = job.usernames.length;
     const idx = job.currentIndex + 1;
 
-    ILLogger.info(`⭐ Close Friends (${idx}/${total}) — Navegando a @${username}...`);
+    LSLogger.info(`⭐ Close Friends (${idx}/${total}) — Navegando a @${username}...`);
 
-    const progressText = document.querySelector('#il-cf-progress-text');
-    const progressFill = document.querySelector('#il-cf-progress-fill');
+    const progressText = document.querySelector('#ls-cf-progress-text');
+    const progressFill = document.querySelector('#ls-cf-progress-fill');
     if (progressText) progressText.textContent = `🔗 Navegando (${idx}/${total}) — @${username}`;
     if (progressFill) progressFill.style.width = Math.round((idx / total) * 100) + '%';
 
-    await new Promise(r => chrome.storage.local.set({ il_cf_job: JSON.stringify(job) }, r));
+    await new Promise(r => chrome.storage.local.set({ LS_cf_job: JSON.stringify(job) }, r));
     window.location.href = `https://www.instagram.com/${username}/`;
   }
 
   async function _resumeCloseFriendsJob() {
-    const data = await new Promise(r => chrome.storage.local.get('il_cf_job', r));
-    if (!data.il_cf_job) return false;
+    const data = await new Promise(r => chrome.storage.local.get('LS_cf_job', r));
+    if (!data.LS_cf_job) return false;
 
     let job;
-    try { job = JSON.parse(data.il_cf_job); } catch (e) { chrome.storage.local.remove('il_cf_job'); return false; }
+    try { job = JSON.parse(data.LS_cf_job); } catch (e) { chrome.storage.local.remove('LS_cf_job'); return false; }
 
     const username = job.usernames[job.currentIndex];
     const total = job.usernames.length;
     const idx = job.currentIndex + 1;
 
-    ILLogger.info(`♻️ Reanudando Close Friends (${idx}/${total}) — @${username}`);
+    LSLogger.info(`♻️ Reanudando Close Friends (${idx}/${total}) — @${username}`);
 
     setTimeout(() => {
-      const actionsTab = document.querySelector('.il-tab[data-tab="actions"]');
+      const actionsTab = document.querySelector('.ls-tab[data-tab="actions"]');
       if (actionsTab) actionsTab.click();
     }, 500);
 
-    const progressContainer = document.querySelector('#il-cf-progress-container');
-    const progressFill = document.querySelector('#il-cf-progress-fill');
-    const progressText = document.querySelector('#il-cf-progress-text');
+    const progressContainer = document.querySelector('#ls-cf-progress-container');
+    const progressFill = document.querySelector('#ls-cf-progress-fill');
+    const progressText = document.querySelector('#ls-cf-progress-text');
     if (progressContainer) progressContainer.style.display = 'block';
     if (progressText) progressText.textContent = `⭐ Procesando (${idx}/${total}) — @${username}`;
     if (progressFill) progressFill.style.width = Math.round((idx / total) * 100) + '%';
 
-    await ILUtils.sleep(4000);
+    await LSUtils.sleep(4000);
 
     let optionsBtn = null;
     const optSelectors = [
@@ -2186,7 +2190,7 @@
     }
 
     if (!optionsBtn) {
-      ILLogger.warn(`@${username}: Botón de opciones no encontrado — omitido`);
+      LSLogger.warn(`@${username}: Botón de opciones no encontrado — omitido`);
       job.skipCount++;
       job.currentIndex++;
       await _delayWithCountdown(job, idx, total);
@@ -2194,8 +2198,8 @@
       return true;
     }
 
-    ILUtils.simulateClick(optionsBtn);
-    await ILUtils.sleep(2000);
+    LSUtils.simulateClick(optionsBtn);
+    await LSUtils.sleep(2000);
 
     const menuItems = document.querySelectorAll('div[role="dialog"] button, div[role="menu"] button, div[role="dialog"] div[role="button"]');
     let addBtn = null;
@@ -2214,20 +2218,20 @@
     }
 
     if (alreadyAdded) {
-      ILLogger.info(`@${username}: Ya es close friend ✓ — omitido`);
+      LSLogger.info(`@${username}: Ya es close friend ✓ — omitido`);
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await ILUtils.sleep(500);
+      await LSUtils.sleep(500);
       job.alreadyCount++;
     } else if (addBtn) {
-      ILUtils.simulateClick(addBtn);
-      await ILUtils.sleep(2000);
-      ILLogger.success(`@${username}: Agregado a Close Friends ⭐`);
-      await ILAntiBlock.recordAction('close_friend');
+      LSUtils.simulateClick(addBtn);
+      await LSUtils.sleep(2000);
+      LSLogger.success(`@${username}: Agregado a Close Friends ⭐`);
+      await LSAntiBlock.recordAction('close_friend');
       job.addedCount++;
     } else {
-      ILLogger.warn(`@${username}: Opción de Close Friends no encontrada en menú — omitido`);
+      LSLogger.warn(`@${username}: Opción de Close Friends no encontrada en menú — omitido`);
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await ILUtils.sleep(500);
+      await LSUtils.sleep(500);
       job.skipCount++;
     }
 
@@ -2242,12 +2246,12 @@
 
   // ── Daily Stats ──
   async function _refreshDailyStats() {
-    const stats = await ILStorage.getDailyStats();
-    const settings = await ILStorage.getSettings();
+    const stats = await LSStorage.getDailyStats();
+    const settings = await LSStorage.getSettings();
     const el = (id) => document.querySelector(`#${id}`);
-    const actionsEl = el('il-stat-daily-actions'); if (actionsEl) actionsEl.textContent = `${stats.actionsCount}/${settings.actionsPerDay}`;
-    const dmsEl = el('il-stat-daily-dms'); if (dmsEl) dmsEl.textContent = `${stats.dmsCount}/${settings.dmsPerDay}`;
-    const profilesEl = el('il-stat-daily-profiles'); if (profilesEl) profilesEl.textContent = stats.profilesScraped;
+    const actionsEl = el('ls-stat-daily-actions'); if (actionsEl) actionsEl.textContent = `${stats.actionsCount}/${settings.actionsPerDay}`;
+    const dmsEl = el('ls-stat-daily-dms'); if (dmsEl) dmsEl.textContent = `${stats.dmsCount}/${settings.dmsPerDay}`;
+    const profilesEl = el('ls-stat-daily-profiles'); if (profilesEl) profilesEl.textContent = stats.profilesScraped;
     try { chrome.runtime.sendMessage({ type: 'UPDATE_BADGE', count: stats.actionsCount }); } catch (e) { /* ignore */ }
     _updateSafetyMeter();
   }
@@ -2256,11 +2260,11 @@
   function _handleMessage(message, sendResponse) {
     switch (message.type) {
       case 'GET_STATUS':
-        sendResponse({ context: ILContextDetector.getContext(), rpa: ILRPAEngine.getStatus() });
+        sendResponse({ context: LSContextDetector.getContext(), rpa: LSRPAEngine.getStatus() });
         break;
       case 'TOGGLE_PANEL':
-        const panel = document.querySelector('#il-panel');
-        const fab = document.querySelector('#il-fab');
+        const panel = document.querySelector('#ls-panel');
+        const fab = document.querySelector('#ls-fab');
         if (panel && fab) {
           const isVisible = panel.style.display !== 'none';
           panel.style.display = isVisible ? 'none' : 'flex';
@@ -2276,7 +2280,7 @@
   // ── Drag Logic ──
   function _makeDraggable(panel) {
     if (!panel) return;
-    const header = panel.querySelector('#il-panel-header');
+    const header = panel.querySelector('#ls-panel-header');
     if (!header) return;
     let isDragging = false;
     let startX, startY, startLeft, startTop;
@@ -2298,3 +2302,7 @@
   }
 
 })();
+
+
+
+

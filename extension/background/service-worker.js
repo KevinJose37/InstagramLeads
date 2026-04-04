@@ -1,5 +1,5 @@
 /**
- * LeadsGram — Background Service Worker
+ * Leadstagram — Background Service Worker
  * 
  * Handles extension lifecycle, message routing,
  * daily counter resets, badge updates, and API proxying.
@@ -7,12 +7,12 @@
 
 // ── Extension Install/Update ──
 chrome.runtime.onInstalled.addListener((details) => {
-  console.log(`[LeadsGram] ${details.reason === 'install' ? 'Instalado' : 'Actualizado'}`);
+  console.log(`[Leadstagram] ${details.reason === 'install' ? 'Instalado' : 'Actualizado'}`);
 
   // Set default settings on install
   if (details.reason === 'install') {
     chrome.storage.local.set({
-      il_settings: {
+      LS_settings: {
         delayMin: 5000,
         delayMax: 30000,
         actionsPerHour: 20,
@@ -27,8 +27,8 @@ chrome.runtime.onInstalled.addListener((details) => {
         panelCollapsed: false,
         panelVisible: true,
       },
-      il_scraped_data: [],
-      il_daily_stats: {
+      LS_scraped_data: [],
+      LS_daily_stats: {
         date: new Date().toISOString().split('T')[0],
         actionsCount: 0,
         dmsCount: 0,
@@ -49,9 +49,9 @@ chrome.runtime.onInstalled.addListener((details) => {
 // ── Alarm Handler ──
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'dailyReset') {
-    console.log('[LeadsGram] Reseteando contadores diarios');
+    console.log('[Leadstagram] Reseteando contadores diarios');
     chrome.storage.local.set({
-      il_daily_stats: {
+      LS_daily_stats: {
         date: new Date().toISOString().split('T')[0],
         actionsCount: 0,
         dmsCount: 0,
@@ -167,7 +167,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const result = results?.[0]?.result || 'not_found';
         sendResponse({ result });
       }).catch((err) => {
-        console.error('[LeadsGram] EXECUTE_LIKE_CLICK error:', err);
+        console.error('[Leadstagram] EXECUTE_LIKE_CLICK error:', err);
         sendResponse({ result: 'not_found', error: err.message });
       });
       return true; // async
@@ -222,22 +222,22 @@ function _updateBadge(count) {
 // ── Usage Reporting ──
 async function _reportUsage(actionType) {
   try {
-    const data = await chrome.storage.local.get(['il_token']);
-    if (!data.il_token) return { ok: false, error: 'No token' };
+    const data = await chrome.storage.local.get(['LS_token']);
+    if (!data.LS_token) return { ok: false, error: 'No token' };
 
-    // IL_API_URL matching content.js
+    // LS_API_URL matching content.js
     const API_URL = 'http://217.216.85.110:4000';
 
     return await _proxyFetch(`${API_URL}/api/usage/report`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${data.il_token}`
+        'Authorization': `Bearer ${data.LS_token}`
       },
       body: JSON.stringify({ actionType }),
     });
   } catch (error) {
-    console.error('[LeadsGram] Report usage error:', error);
+    console.error('[Leadstagram] Report usage error:', error);
     return { ok: false, error: error.message };
   }
 }
@@ -249,3 +249,7 @@ function _getNextMidnight() {
   midnight.setHours(24, 0, 0, 0);
   return midnight.getTime();
 }
+
+
+
+

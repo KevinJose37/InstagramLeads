@@ -1,7 +1,7 @@
 {
-  "name": "leadsgram-api",
+  "name": "leadstagram-api",
   "version": "1.0.0",
-  "description": "LeadsGram API - Auth & Subscriptions",
+  "description": "Leadstagram API - Auth & Subscriptions",
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
@@ -23,3 +23,5 @@
     "prisma": "^6.5.0"
   }
 }
+
+

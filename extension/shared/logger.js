@@ -1,11 +1,11 @@
 /**
- * InstaLeads Pro — Logger
+ * Leadstagram Pro — Logger
  * 
  * Logging system with levels, timestamps, and in-memory buffer.
  * Pushes logs to the panel UI in real-time.
  */
 
-const ILLogger = (() => {
+const LSLogger = (() => {
 
   const MAX_LOGS = 500;
   let logs = [];
@@ -26,7 +26,7 @@ const ILLogger = (() => {
    */
   function _log(level, message, data = null) {
     const entry = {
-      id: ILUtils.generateId(),
+      id: LSUtils.generateId(),
       timestamp: new Date().toISOString(),
       time: new Date().toLocaleTimeString('es-CO', { hour12: false }),
       level,
@@ -55,7 +55,7 @@ const ILLogger = (() => {
       error: 'color: #F87171; font-weight: bold',
     };
 
-    const prefix = `[InstaLeads ${entry.time}]`;
+    const prefix = `[Leadstagram ${entry.time}]`;
     console.log(`%c${prefix} [${level.toUpperCase()}] ${message}`, styles[level] || '', data || '');
 
     return entry;
@@ -105,3 +105,7 @@ const ILLogger = (() => {
   };
 
 })();
+
+
+
+

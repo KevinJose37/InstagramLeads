@@ -1,11 +1,11 @@
 /**
- * InstaLeads Pro — Anti-Block Guard
+ * Leadstagram Pro — Anti-Block Guard
  * 
  * Rate limiting, error detection, circuit breaker, and
  * exponential backoff to prevent Instagram from blocking the account.
  */
 
-const ILAntiBlock = (() => {
+const LSAntiBlock = (() => {
 
   let _consecutiveErrors = 0;
   let _isCircuitBroken = false;
@@ -33,7 +33,7 @@ const ILAntiBlock = (() => {
     _consecutiveErrors = 0;
     _isCircuitBroken = false;
     _circuitBrokenUntil = null;
-    ILLogger.info('Anti-Block: Sesión iniciada');
+    LSLogger.info('Anti-Block: Sesión iniciada');
   }
 
   /**
@@ -54,12 +54,12 @@ const ILAntiBlock = (() => {
         _isCircuitBroken = false;
         _circuitBrokenUntil = null;
         _consecutiveErrors = 0;
-        ILLogger.info('Anti-Block: Circuit breaker desactivado');
+        LSLogger.info('Anti-Block: Circuit breaker desactivado');
       }
     }
 
-    const stats = await ILStorage.getDailyStats();
-    const settings = await ILStorage.getSettings();
+    const stats = await LSStorage.getDailyStats();
+    const settings = await LSStorage.getSettings();
 
     // Check daily limits
     if (stats.actionsCount >= settings.actionsPerDay) {
@@ -105,12 +105,12 @@ const ILAntiBlock = (() => {
    */
   async function recordAction(actionType = 'general') {
     _consecutiveErrors = 0;
-    await ILStorage.incrementDailyStat('actionsCount');
+    await LSStorage.incrementDailyStat('actionsCount');
     if (actionType === 'dm') {
-      await ILStorage.incrementDailyStat('dmsCount');
+      await LSStorage.incrementDailyStat('dmsCount');
     }
     if (actionType === 'scrape') {
-      await ILStorage.incrementDailyStat('profilesScraped');
+      await LSStorage.incrementDailyStat('profilesScraped');
     }
 
     // Report to backend (fire-and-forget for performance)
@@ -126,18 +126,18 @@ const ILAntiBlock = (() => {
    */
   async function recordError(errorMessage) {
     _consecutiveErrors++;
-    await ILStorage.addErrorTimestamp();
+    await LSStorage.addErrorTimestamp();
 
-    ILLogger.error(`Anti-Block: Error registrado (${_consecutiveErrors} consecutivos): ${errorMessage}`);
+    LSLogger.error(`Anti-Block: Error registrado (${_consecutiveErrors} consecutivos): ${errorMessage}`);
     _emit('error', { consecutiveErrors: _consecutiveErrors, message: errorMessage });
 
     // Check for circuit break condition
-    const stats = await ILStorage.getDailyStats();
+    const stats = await LSStorage.getDailyStats();
     const recentErrors = (stats.errorTimestamps || []).filter(
-      ts => Date.now() - ts < IL_CONSTANTS.LIMITS.CIRCUIT_BREAK_WINDOW
+      ts => Date.now() - ts < LS_CONSTANTS.LIMITS.CIRCUIT_BREAK_WINDOW
     );
 
-    if (recentErrors.length >= IL_CONSTANTS.LIMITS.ERRORS_BEFORE_CIRCUIT_BREAK) {
+    if (recentErrors.length >= LS_CONSTANTS.LIMITS.ERRORS_BEFORE_CIRCUIT_BREAK) {
       _triggerCircuitBreak();
     }
 
@@ -149,10 +149,10 @@ const ILAntiBlock = (() => {
    */
   function _triggerCircuitBreak() {
     _isCircuitBroken = true;
-    _circuitBrokenUntil = Date.now() + IL_CONSTANTS.LIMITS.CIRCUIT_BREAK_PAUSE;
-    const minutes = IL_CONSTANTS.LIMITS.CIRCUIT_BREAK_PAUSE / 60000;
+    _circuitBrokenUntil = Date.now() + LS_CONSTANTS.LIMITS.CIRCUIT_BREAK_PAUSE;
+    const minutes = LS_CONSTANTS.LIMITS.CIRCUIT_BREAK_PAUSE / 60000;
 
-    ILLogger.error(`Anti-Block: ⚠️ CIRCUIT BREAKER ACTIVADO — Pausa de ${minutes} minutos`);
+    LSLogger.error(`Anti-Block: ⚠️ CIRCUIT BREAKER ACTIVADO — Pausa de ${minutes} minutos`);
     _emit('circuit-break', { until: _circuitBrokenUntil, minutes });
   }
 
@@ -160,8 +160,8 @@ const ILAntiBlock = (() => {
    * Calculates exponential backoff delay
    */
   function _getBackoffDelay() {
-    const base = IL_CONSTANTS.DELAYS.BACKOFF_BASE;
-    const max = IL_CONSTANTS.DELAYS.BACKOFF_MAX;
+    const base = LS_CONSTANTS.DELAYS.BACKOFF_BASE;
+    const max = LS_CONSTANTS.DELAYS.BACKOFF_MAX;
     const delay = Math.min(base * Math.pow(2, _consecutiveErrors - 1), max);
     // Add jitter (±20%)
     const jitter = delay * 0.2 * (Math.random() * 2 - 1);
@@ -173,7 +173,7 @@ const ILAntiBlock = (() => {
    * @returns {Object|null} Error info if detected
    */
   function detectPageError() {
-    const S = IL_CONSTANTS.SELECTORS.ERRORS;
+    const S = LS_CONSTANTS.SELECTORS.ERRORS;
 
     // Check for "Try again later" / "Inténtalo más tarde"
     const dialogs = document.querySelectorAll(S.ACTION_BLOCKED);
@@ -213,19 +213,19 @@ const ILAntiBlock = (() => {
     const pageError = detectPageError();
     if (pageError) {
       const backoffMs = await recordError(pageError.message);
-      ILLogger.warn(`Anti-Block: Esperando ${Math.round(backoffMs/1000)}s por error detectado`);
+      LSLogger.warn(`Anti-Block: Esperando ${Math.round(backoffMs/1000)}s por error detectado`);
       _emit('waiting', { ms: backoffMs, reason: pageError.message });
-      await ILUtils.sleep(backoffMs);
+      await LSUtils.sleep(backoffMs);
       return { proceed: false, reason: pageError.message };
     }
 
     // Check rate limits
     const check = await canPerformAction(actionType);
     if (!check.allowed) {
-      ILLogger.warn(`Anti-Block: ${check.reason}`);
+      LSLogger.warn(`Anti-Block: ${check.reason}`);
       _emit('limited', { reason: check.reason, waitMs: check.waitMs });
       if (check.waitMs) {
-        await ILUtils.sleep(check.waitMs);
+        await LSUtils.sleep(check.waitMs);
       }
       return { proceed: false, reason: check.reason };
     }
@@ -237,8 +237,8 @@ const ILAntiBlock = (() => {
    * Gets current guard status for display
    */
   async function getStatus() {
-    const stats = await ILStorage.getDailyStats();
-    const settings = await ILStorage.getSettings();
+    const stats = await LSStorage.getDailyStats();
+    const settings = await LSStorage.getSettings();
 
     return {
       isCircuitBroken: _isCircuitBroken,
@@ -250,7 +250,7 @@ const ILAntiBlock = (() => {
       maxActions: settings.actionsPerDay,
       maxDMs: settings.dmsPerDay,
       maxActionsPerHour: settings.actionsPerHour,
-      isWarmup: ILUtils.isWarmupPeriod(_sessionStartTime),
+      isWarmup: LSUtils.isWarmupPeriod(_sessionStartTime),
     };
   }
 
@@ -261,7 +261,7 @@ const ILAntiBlock = (() => {
     _isCircuitBroken = false;
     _circuitBrokenUntil = null;
     _consecutiveErrors = 0;
-    ILLogger.info('Anti-Block: Circuit breaker reiniciado manualmente');
+    LSLogger.info('Anti-Block: Circuit breaker reiniciado manualmente');
     _emit('reset', {});
   }
 
@@ -278,3 +278,7 @@ const ILAntiBlock = (() => {
   };
 
 })();
+
+
+
+

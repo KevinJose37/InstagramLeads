@@ -1,5 +1,5 @@
 /**
- * InstaLeads Pro — Popup Script
+ * Leadstagram Pro — Popup Script
  * 
  * Controls the extension popup (shown when clicking the extension icon).
  */
@@ -21,8 +21,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // ── Load daily stats ──
-  const stats = await chrome.storage.local.get('il_daily_stats');
-  const dailyStats = stats.il_daily_stats || {};
+  const stats = await chrome.storage.local.get('LS_daily_stats');
+  const dailyStats = stats.LS_daily_stats || {};
 
   document.getElementById('popup-actions').textContent = dailyStats.actionsCount || 0;
   document.getElementById('popup-dms').textContent = dailyStats.dmsCount || 0;
@@ -44,3 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
 });
+
+
+
+

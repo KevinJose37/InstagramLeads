@@ -1,4 +1,4 @@
-# 🧲 InstaLeads Pro
+# 🧲 Leadstagram Pro
 
 > **Extensión de Google Chrome para generación de leads en Instagram Web**
 
@@ -125,7 +125,7 @@ Herramienta profesional que permite analizar perfiles de Instagram, extraer dato
 ## 📁 Estructura del Proyecto
 
 ```
-InstagramLeads/
+Leadstagram/
 ├── extension/                     # Extensión de Chrome
 │   ├── manifest.json              # Manifest V3
 │   ├── icons/                     # Íconos (16, 48, 128px)
@@ -177,7 +177,7 @@ InstagramLeads/
 1. **Clona el repositorio:**
    ```bash
    git clone <repo-url>
-   cd InstagramLeads
+   cd Leadstagram
    ```
 
 2. **Abre Chrome** y navega a `chrome://extensions/`
@@ -435,7 +435,7 @@ Para probar la extensión:
 1. Cargar en Chrome como extensión desempaquetada (`chrome://extensions`, Developer Mode)
 2. Navegar a `https://www.instagram.com/` (debe estar logueado)
 3. El panel flotante aparecerá automáticamente
-4. Abrir DevTools (F12) → Console para ver logs detallados con prefijo `[InstaLeads]`
+4. Abrir DevTools (F12) → Console para ver logs detallados con prefijo `[Leadstagram]`
 
 ### Advertencias
 - Instagram cambia su DOM frecuentemente — los selectores pueden romperse
@@ -452,3 +452,5 @@ Uso privado. No destinado para distribución pública.
 ---
 
 *Construido con ❤️ para optimización de prospección digital.*
+
+

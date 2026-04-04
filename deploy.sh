@@ -1,10 +1,10 @@
 #!/bin/bash
-# LeadsGram — Deploy Script for VPS
+# Leadstagram — Deploy Script for VPS
 # Usage: bash deploy.sh
 
 set -e
 
-echo "🚀 Deploying LeadsGram..."
+echo "🚀 Deploying Leadstagram..."
 
 # 1. Start containers
 docker compose up -d --build
@@ -22,8 +22,10 @@ echo "🌱 Seeding database..."
 docker compose exec api node prisma/seed.js
 
 echo ""
-echo "✅ LeadsGram deployed successfully!"
+echo "✅ Leadstagram deployed successfully!"
 echo "   API: http://localhost:4000"
 echo "   Health: http://localhost:4000/health"
 echo ""
-echo "   Default user: admin@leadsgram.com / LeadsGram2024!"
+echo "   Default user: admin@leadstagram.com / Leadstagram2024!"
+
+

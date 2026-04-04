@@ -1,11 +1,11 @@
 /**
- * InstaLeads Pro — Utilities
+ * Leadstagram Pro — Utilities
  * 
  * Shared utility functions for human-like simulation,
  * DOM interaction, and data formatting.
  */
 
-const ILUtils = (() => {
+const LSUtils = (() => {
 
   /**
    * Generates a random number from a Gaussian (normal) distribution.
@@ -171,17 +171,17 @@ const ILUtils = (() => {
 
       // Random delay between characters
       await randomDelay(
-        IL_CONSTANTS.DELAYS.CHAR_MIN,
-        IL_CONSTANTS.DELAYS.CHAR_MAX,
-        IL_CONSTANTS.DELAYS.CHAR_MEAN,
-        IL_CONSTANTS.DELAYS.CHAR_STDDEV
+        LS_CONSTANTS.DELAYS.CHAR_MIN,
+        LS_CONSTANTS.DELAYS.CHAR_MAX,
+        LS_CONSTANTS.DELAYS.CHAR_MEAN,
+        LS_CONSTANTS.DELAYS.CHAR_STDDEV
       );
 
       // Extra pause after spaces (simulates thinking between words)
       if (char === ' ') {
         await randomDelay(
-          IL_CONSTANTS.DELAYS.WORD_PAUSE_MIN,
-          IL_CONSTANTS.DELAYS.WORD_PAUSE_MAX
+          LS_CONSTANTS.DELAYS.WORD_PAUSE_MIN,
+          LS_CONSTANTS.DELAYS.WORD_PAUSE_MAX
         );
       }
     }
@@ -246,7 +246,7 @@ const ILUtils = (() => {
     while (scrolled < totalDistance) {
       const step = Math.round(
         gaussianRandom(
-          (IL_CONSTANTS.DELAYS.SCROLL_STEP_MIN + IL_CONSTANTS.DELAYS.SCROLL_STEP_MAX) / 2,
+          (LS_CONSTANTS.DELAYS.SCROLL_STEP_MIN + LS_CONSTANTS.DELAYS.SCROLL_STEP_MAX) / 2,
           50
         )
       );
@@ -261,8 +261,8 @@ const ILUtils = (() => {
       // Occasionally pause longer (simulates reading)
       if (Math.random() < 0.15) {
         await randomDelay(
-          IL_CONSTANTS.DELAYS.SCROLL_PAUSE_MIN,
-          IL_CONSTANTS.DELAYS.SCROLL_PAUSE_MAX
+          LS_CONSTANTS.DELAYS.SCROLL_PAUSE_MIN,
+          LS_CONSTANTS.DELAYS.SCROLL_PAUSE_MAX
         );
       }
     }
@@ -313,7 +313,7 @@ const ILUtils = (() => {
   function extractUsernameFromPath(pathname) {
     // Match /username/, /username/followers/, /username/following/
     const match = pathname.match(/^\/([a-zA-Z0-9._]{1,30})(?:\/|$)/);
-    if (match && !IL_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(match[1].toLowerCase())) {
+    if (match && !LS_CONSTANTS.CONTEXT.RESERVED_PATHS.includes(match[1].toLowerCase())) {
       return match[1];
     }
     return null;
@@ -385,20 +385,20 @@ const ILUtils = (() => {
    */
   function isWarmupPeriod(sessionStartTime) {
     if (!sessionStartTime) return true;
-    return (Date.now() - sessionStartTime) < IL_CONSTANTS.DELAYS.WARMUP_DURATION;
+    return (Date.now() - sessionStartTime) < LS_CONSTANTS.DELAYS.WARMUP_DURATION;
   }
 
   /**
    * Calculates the effective delay with warmup multiplier
    */
   async function actionDelay(sessionStartTime) {
-    let min = IL_CONSTANTS.DELAYS.ACTION_MIN;
-    let max = IL_CONSTANTS.DELAYS.ACTION_MAX;
-    let mean = IL_CONSTANTS.DELAYS.ACTION_MEAN;
-    let stddev = IL_CONSTANTS.DELAYS.ACTION_STDDEV;
+    let min = LS_CONSTANTS.DELAYS.ACTION_MIN;
+    let max = LS_CONSTANTS.DELAYS.ACTION_MAX;
+    let mean = LS_CONSTANTS.DELAYS.ACTION_MEAN;
+    let stddev = LS_CONSTANTS.DELAYS.ACTION_STDDEV;
 
     if (isWarmupPeriod(sessionStartTime)) {
-      const mult = IL_CONSTANTS.DELAYS.WARMUP_MULTIPLIER;
+      const mult = LS_CONSTANTS.DELAYS.WARMUP_MULTIPLIER;
       min *= mult;
       max *= mult;
       mean *= mult;
@@ -432,3 +432,7 @@ const ILUtils = (() => {
   };
 
 })();
+
+
+
+

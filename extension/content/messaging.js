@@ -1,11 +1,11 @@
 /**
- * LeadsGram — Messaging System
+ * Leadstagram — Messaging System
  * 
  * AI-powered message variation generation via external API.
  * Generates unique variations for each message to avoid bot detection.
  */
 
-const ILMessaging = (() => {
+const LSMessaging = (() => {
 
   const API_URL = 'http://217.216.85.110:8000/api/v1/variations';
   const API_KEY = 'dev-test-key-12345';
@@ -20,7 +20,7 @@ const ILMessaging = (() => {
    * @returns {Promise<string[]>} Array of message variations
    */
   async function generateVariations(message, numVariations = 20, tone = 'amigable', context = '', rules = '') {
-    ILLogger.info(`Generando ${numVariations} variaciones del mensaje...`);
+    LSLogger.info(`Generando ${numVariations} variaciones del mensaje...`);
 
     try {
       const body = {
@@ -65,11 +65,11 @@ const ILMessaging = (() => {
         throw new Error('Respuesta inválida de la API');
       }
 
-      ILLogger.success(`${data.variations.length} variaciones generadas en ${data.generation_time_seconds}s`);
+      LSLogger.success(`${data.variations.length} variaciones generadas en ${data.generation_time_seconds}s`);
       return data.variations;
 
     } catch (error) {
-      ILLogger.error(`Error generando variaciones: ${error.message}`);
+      LSLogger.error(`Error generando variaciones: ${error.message}`);
       throw error;
     }
   }
@@ -81,11 +81,11 @@ const ILMessaging = (() => {
    */
   async function batchSendWithVariations(usernames, variations) {
     if (!variations || variations.length === 0) {
-      ILLogger.error('No hay variaciones de mensaje para enviar');
+      LSLogger.error('No hay variaciones de mensaje para enviar');
       return;
     }
 
-    ILLogger.info(`Iniciando envío masivo: ${usernames.length} destinatarios, ${variations.length} variaciones`);
+    LSLogger.info(`Iniciando envío masivo: ${usernames.length} destinatarios, ${variations.length} variaciones`);
 
     const tasks = [];
     for (let i = 0; i < usernames.length; i++) {
@@ -101,9 +101,9 @@ const ILMessaging = (() => {
       );
     }
 
-    ILRPAEngine.clearQueue();
-    ILRPAEngine.addTasks(tasks);
-    await ILRPAEngine.start();
+    LSRPAEngine.clearQueue();
+    LSRPAEngine.addTasks(tasks);
+    await LSRPAEngine.start();
   }
 
   /**
@@ -137,7 +137,7 @@ const ILMessaging = (() => {
    * @returns {Promise<string>} The generated comment text
    */
   async function generateComment(postContent, tone = 'amigable', rules = []) {
-    ILLogger.info('Generando comentario para el post...');
+    LSLogger.info('Generando comentario para el post...');
 
     try {
       const body = {
@@ -179,11 +179,11 @@ const ILMessaging = (() => {
         throw new Error('Respuesta inválida de la API de comentarios');
       }
 
-      ILLogger.success(`Comentario generado en ${data.generation_time_seconds}s`);
+      LSLogger.success(`Comentario generado en ${data.generation_time_seconds}s`);
       return data.comment;
 
     } catch (error) {
-      ILLogger.error(`Error generando comentario: ${error.message}`);
+      LSLogger.error(`Error generando comentario: ${error.message}`);
       throw error;
     }
   }
@@ -196,3 +196,7 @@ const ILMessaging = (() => {
   };
 
 })();
+
+
+
+

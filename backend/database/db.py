@@ -1,5 +1,5 @@
 """
-InstaLeads Pro — Database Connection (Stub)
+Leadstagram Pro — Database Connection (Stub)
 """
 
 # Future: Replace with SQLAlchemy engine + session
@@ -37,3 +37,5 @@ class DatabaseStub:
 
 
 db = DatabaseStub()
+
+
