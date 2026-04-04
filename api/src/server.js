@@ -4,6 +4,7 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const licenseRoutes = require('./routes/license');
 const usageRoutes = require('./routes/usage');
+const externalRoutes = require('./routes/external');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/license', licenseRoutes);
 app.use('/api/usage', usageRoutes);
+app.use('/api/external', externalRoutes);
 
 // ── Health ──
 app.get('/', (req, res) => {
