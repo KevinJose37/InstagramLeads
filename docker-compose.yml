@@ -33,6 +33,7 @@ services:
       PORT: 4000
       NODE_ENV: production
       CORS_ORIGIN: "*"
+      EXTERNAL_API_SECRET: ${EXTERNAL_API_SECRET:-lg-ext-wh-s3cr3t-2024-v1}
     ports:
       - "4000:4000"
 

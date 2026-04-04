@@ -13,6 +13,9 @@ const apiKeyMiddleware = (req, res, next) => {
   const apiKey = req.headers['x-api-key'];
   const secret = process.env.EXTERNAL_API_SECRET;
 
+  console.log('DEBUG: Received API Key:', apiKey);
+  console.log('DEBUG: Expected Secret:', secret);
+
   if (!apiKey || apiKey !== secret) {
     return res.status(401).json({ error: 'No autorizado. API Key inválida o ausente.' });
   }
