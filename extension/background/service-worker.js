@@ -172,6 +172,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
       return true; // async
 
+    case 'REPORT_USAGE':
+      _reportUsage(message.actionType)
+        .then(result => sendResponse(result))
+        .catch(err => sendResponse({ error: err.message }));
+      return true; // async
+
     default:
       sendResponse({ error: 'Unknown message type' });
   }
@@ -211,6 +217,29 @@ function _updateBadge(count) {
   const text = count > 0 ? count.toString() : '';
   chrome.action.setBadgeText({ text });
   chrome.action.setBadgeBackgroundColor({ color: '#8B5CF6' });
+}
+
+// ── Usage Reporting ──
+async function _reportUsage(actionType) {
+  try {
+    const data = await chrome.storage.local.get(['il_token']);
+    if (!data.il_token) return { ok: false, error: 'No token' };
+
+    // IL_API_URL matching content.js
+    const API_URL = 'http://217.216.85.110:4000';
+
+    return await _proxyFetch(`${API_URL}/api/usage/report`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${data.il_token}`
+      },
+      body: JSON.stringify({ actionType }),
+    });
+  } catch (error) {
+    console.error('[LeadsGram] Report usage error:', error);
+    return { ok: false, error: error.message };
+  }
 }
 
 // ── Helpers ──

@@ -366,8 +366,8 @@
    ══════════════════════════════════════ */
 
 .il-profile-inline {
-  display: flex !important;
-  flex-direction: row !important;
+  display: flex;
+  flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--il-space-sm);

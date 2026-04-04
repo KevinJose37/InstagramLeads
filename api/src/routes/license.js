@@ -31,6 +31,16 @@ router.get('/verify', authMiddleware, async (req, res) => {
       });
     }
 
+    const today = new Date().toISOString().split('T')[0];
+    const usage = await prisma.usage.findUnique({
+      where: {
+        userId_date: {
+          userId: req.user.userId,
+          date: today,
+        },
+      },
+    });
+
     res.json({
       valid: true,
       plan: {
@@ -40,6 +50,10 @@ router.get('/verify', authMiddleware, async (req, res) => {
         maxDmsDay: subscription.plan.maxDmsDay,
         maxActionsHour: subscription.plan.maxActionsHour,
         features: subscription.plan.features,
+      },
+      usage: {
+        actionsCount: usage?.actionsCount || 0,
+        dmsCount: usage?.dmsCount || 0,
       },
       expiresAt: subscription.expiresAt,
     });

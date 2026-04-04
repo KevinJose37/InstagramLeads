@@ -30,6 +30,7 @@ model User {
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
   subscriptions Subscription[]
+  usages        Usage[]
 
   @@map("users")
 }
@@ -49,4 +50,18 @@ model Subscription {
   plan Plan @relation(fields: [planId], references: [id])
 
   @@map("subscriptions")
+}
+
+model Usage {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  date         String // YYYY-MM-DD
+  actionsCount Int      @default(0) @map("actions_count")
+  dmsCount     Int      @default(0) @map("dms_count")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+  @@map("usage_stats")
 }

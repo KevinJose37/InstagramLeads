@@ -606,12 +606,22 @@
         const res = await _apiFetch(`${IL_API_URL}/api/license/verify`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
-        if (res.ok && !res.body?.valid) {
-          await _doLogout();
-          ILLogger.error('Licencia expirada — inicia sesión de nuevo');
+
+        if (res.ok) {
+          if (!res.body?.valid) {
+            await _doLogout();
+            ILLogger.error('Licencia expirada — inicia sesión de nuevo');
+          } else if (res.body.usage) {
+            // Sincronizar estadísticas desde el servidor
+            const stats = await ILStorage.getDailyStats();
+            stats.actionsCount = res.body.usage.actionsCount;
+            stats.dmsCount = res.body.usage.dmsCount;
+            await chrome.storage.local.set({ il_daily_stats: stats });
+            _refreshDailyStats();
+          }
         }
       } catch (e) {
-        // API offline — allow cached session to continue
+        // API offline — fallback a local
       }
     }
 
@@ -867,11 +877,17 @@
     if (el) el.textContent = ILContextDetector.getContextLabel(ctx);
 
     const profileCard = document.querySelector('#il-profile-card');
-    if (ctx.type === ILContextDetector.TYPES.PROFILE && profileCard) {
+    const isProfile = ctx.type === ILContextDetector.TYPES.PROFILE;
+
+    if (isProfile && profileCard) {
       profileCard.style.display = 'flex';
+      // Wait for page transition to complete before scraping
       setTimeout(() => {
-        const data = ILScraper.scrapeProfile();
-        _displayProfileData(data);
+        const currentCtx = ILContextDetector.getContext();
+        if (currentCtx.type === ILContextDetector.TYPES.PROFILE) {
+          const data = ILScraper.scrapeProfile();
+          _displayProfileData(data);
+        }
       }, 1500);
     } else if (profileCard) {
       profileCard.style.display = 'none';

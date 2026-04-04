@@ -112,6 +112,13 @@ const ILAntiBlock = (() => {
     if (actionType === 'scrape') {
       await ILStorage.incrementDailyStat('profilesScraped');
     }
+
+    // Report to backend (fire-and-forget for performance)
+    try {
+      chrome.runtime.sendMessage({ type: 'REPORT_USAGE', actionType });
+    } catch (e) {
+      // Background context might be lost/refreshing
+    }
   }
 
   /**
